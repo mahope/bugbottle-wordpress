@@ -25,7 +25,8 @@
 # for a release, because then the two bundles come from different versions.
 #
 # It refuses to run on a dirty tree: it rewrites six files, and telling its
-# changes apart from yours afterwards is the sort of thing that loses work.
+# changes apart from yours afterwards is the sort of thing that loses work. It
+# also refuses when the changelog has no `## Unreleased` section to write in.
 #
 # It is idempotent. Running it twice against the same tag leaves the same tree:
 # the changelog stub lives between two markers and is replaced rather than
@@ -63,7 +64,7 @@ while [ $# -gt 0 ]; do
 		--source) source_repo="${2:-}"; shift 2 ;;
 		--no-bundle) build_bundle=0; shift ;;
 		--seal) seal=1; shift ;;
-		-h|--help) sed -n '2,50p' "${BASH_SOURCE[0]}" | sed 's/^#\{1,2\} \{0,1\}//'; exit 0 ;;
+		-h|--help) sed -n '2,51p' "${BASH_SOURCE[0]}" | sed 's/^#\{1,2\} \{0,1\}//'; exit 0 ;;
 		-*) die "unknown option $1" ;;
 		*) [ -z "$tag" ] || die "give one tag, not two"; tag="$1"; shift ;;
 	esac
@@ -106,6 +107,11 @@ echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+' || die "'$version' is not a
 # A dirty tree first: the checks that follow are slower and it is rude to make
 # somebody wait for a refusal.
 [ -z "$(git -C "$root" status --porcelain)" ] || die "the tree is dirty; commit or stash first"
+
+# The changelog is written last, so a missing section has to stop the run here
+# and not after everything else has been.
+grep -q '^## Unreleased' "$root/CHANGELOG.md" ||
+	die "CHANGELOG.md has no '## Unreleased' section to write in; add an empty one and commit it"
 
 if [ -z "$source_repo" ]; then
 	if [ -d "$root/../bugbottle/.git" ]; then
@@ -222,7 +228,7 @@ text = text.replace("\r\n", "\n")
 
 # Only the Unreleased section is this script's to write in. A released one may
 # still have markers from when it was Unreleased, and is history either way.
-at = text.index("## Unreleased")
+at = re.search(r"^## Unreleased", text, re.M).start()
 end = text.find("\n## ", at)
 end = len(text) if end == -1 else end
 section = text[at:end]

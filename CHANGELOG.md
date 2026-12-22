@@ -22,7 +22,10 @@ repository directly; keep the two in step.
   the panel stays inside a phone's screen with the picture editor open, text
   typed while a screenshot is being taken is no longer lost, two pictures taken
   at once cannot leave a field showing bullets, and one unanswered request no
-  longer blocks the offline queue. The Danish confirmation reads differently.
+  longer blocks the offline queue. The confirmation now names the report's
+  number in every language, "Reference: 6" in English: it is the id the REST
+  route has always returned, which is the report's WordPress post id. The
+  Danish confirmation is also reworded.
 - No setting is added for the library's new area and element screenshots: the
   script-tag build does not carry `bugbottle/region`, so the panel here still
   offers the whole page, and no report carries a `screenshotRegion`.
@@ -45,7 +48,8 @@ repository directly; keep the two in step.
 - **`bin/sync-library.sh` no longer rewrites a released changelog section**
   (#8). It replaced the first pair of its markers in the file, whichever
   section they were in; now it only looks under Unreleased.
-  `tests/test-sync-library.sh` pins it.
+  `tests/test-sync-library.sh` pins it. With no Unreleased section it stops
+  before writing anything.
 - `bin/sync-library.sh` runs the bundle script through `bash`, so it no longer
   stops halfway on Linux, where that script is not executable.
 

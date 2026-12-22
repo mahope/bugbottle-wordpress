@@ -79,22 +79,28 @@ develop — do not hand-edit files inside an SVN checkout.
 
 ## 6. Release checklist (every version after 0.2.0)
 
-1. Bump `Version:` in `bugbottle.php`, `const VERSION` in `bugbottle.php`,
+1. If the bundled library moved, replace **both** bundles from the same
+   release with `bin/sync-library.sh vX.Y.Z`. They are enqueued with one
+   version string, so they cannot come from different releases. It needs a
+   clean tree and an `## Unreleased` section in `CHANGELOG.md`.
+2. Bump `Version:` in `bugbottle.php`, `const VERSION` in `bugbottle.php`,
    `Stable tag:` in `readme.txt`, and add a changelog entry to both
    `readme.txt` (`== Changelog ==`) and `CHANGELOG.md`. Then run
    `bin/sync-library.sh --seal`, which takes the sync markers out of the
    section that is now released.
-2. If the bundled library moved, replace **both** bundles from the same
-   release with `bin/sync-library.sh vX.Y.Z`, before step 1. They are enqueued with one version
-   string, so they cannot come from different releases.
-3. The CI workflow is green on `main`: PHPStan, WPCS, the tests in `tests/` and
-   Plugin Check.
-4. To run Plugin Check by hand, `bash tests/run-wordpress.sh` does it on a
-   scratch install — see "Development" in `README.md`.
-5. Commit, then tag and push:
+3. Commit and push to `main`, without the tag:
+   ```bash
+   git push origin main
+   ```
+4. Wait until the CI workflow is green on that commit: PHPStan, WPCS, the
+   tests in `tests/` and Plugin Check. The workflows a tag starts do not run
+   Plugin Check, so this is the last thing that can stop a bad version. To run
+   it by hand, `bash tests/run-wordpress.sh` does it on a scratch install, see
+   "Development" in `README.md`.
+5. Tag the commit CI passed, and push the tag:
    ```bash
    git tag vX.Y.Z
-   git push origin main --tags
+   git push origin vX.Y.Z
    ```
    Pushing the tag triggers `.github/workflows/release.yml`: it builds
    `bugbottle.zip` with `bin/build-zip.sh` and attaches it to a GitHub

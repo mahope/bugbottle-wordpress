@@ -118,6 +118,17 @@ check '--seal removes the marker lines and nothing else' \
 check '--seal leaves Unreleased alone' \
 	cmp -s "$work/sealed-unreleased.md" <(unreleased "$log")
 
+# ---- after a release there may be no Unreleased section to write in
+
+sed -i.bak 's/^## Unreleased$/## 1.1.0/' "$log"
+rm "$log.bak"
+commit_all "$plugin" "release"
+if "$plugin/bin/sync-library.sh" v98.0.0 --source "$lib" --no-bundle > "$work/out.txt" 2>&1; then refused=0; else refused=1; fi
+check 'a changelog without Unreleased is refused' test "$refused" = 1
+check 'the refusal says what is missing' grep -q '^error: .*## Unreleased' "$work/out.txt"
+check 'the refusal comes before anything is written' \
+	test -z "$(git -C "$plugin" status --porcelain)"
+
 echo
 echo "$total checks, $failures failed"
 [ "$failures" -eq 0 ]

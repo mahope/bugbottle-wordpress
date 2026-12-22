@@ -412,7 +412,8 @@ bundles cannot come from different releases, and writes both md5s into a
 `CHANGELOG.md` stub under **Unreleased**, the line in `readme.txt` and the
 version this section names.
 
-It refuses to run on a dirty tree, and it is idempotent: the changelog stub
+It refuses to run on a dirty tree or without an **Unreleased** section in
+`CHANGELOG.md`, and it is idempotent: the changelog stub
 lives between two markers and is replaced rather than appended, so running it
 twice leaves the same tree. Only markers under **Unreleased** count, so a
 section that has been released is never rewritten. When you release,

@@ -208,12 +208,15 @@ final class Privacy {
 		}
 
 		$fields = array();
-		foreach ( $rows + $report['extra'] as $name => $value ) {
-			if ( '' !== (string) $value ) {
-				$fields[] = array(
-					'name'  => (string) $name,
-					'value' => nl2br( esc_html( (string) $value ) ),
-				);
+		// One after the other, not merged: an app may call a field "Type" too.
+		foreach ( array( $rows, $report['extra'] ) as $group ) {
+			foreach ( $group as $name => $value ) {
+				if ( '' !== (string) $value ) {
+					$fields[] = array(
+						'name'  => (string) $name,
+						'value' => nl2br( esc_html( (string) $value ) ),
+					);
+				}
 			}
 		}
 		return $fields;

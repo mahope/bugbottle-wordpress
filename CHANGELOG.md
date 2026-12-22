@@ -42,7 +42,8 @@ repository directly; keep the two in step.
 - **An invalid setting is refused with a message** (#11), one per field, and
   keeps its old value. A colour went back to the default and an email address
   was emptied, both silently. A logo URL has to start with `https://`,
-  `http://` or `/`; WordPress put `http://` in front of anything else. Signing
+  `http://` or `/`, with a host after the first two; WordPress put `http://` in
+  front of anything else, and saved a bare `https://` as it was. Signing
   keys past the limits (10 keys, 200 characters each) are refused instead of
   cut, because a key cut short matches nothing.
 - The title is the first column of the reports list (#11). A phone showed the

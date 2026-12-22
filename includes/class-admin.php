@@ -656,9 +656,11 @@ final class Admin {
 		check_admin_referer( 'bugbottle_send_sample' );
 
 		$agent  = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
+		// Every field a real report has, for whoever listens to the action.
 		$report = array(
 			'type'        => 'other',
 			'message'     => __( 'This is a test report', 'bugbottle' ) . "\n\n" . __( 'It was sent from wp-admin. A real one also carries what the browser recorded: errors, failed requests and what the reporter did just before. Delete this one when you have seen it.', 'bugbottle' ),
+			'contact'     => null,
 			'context'     => Validator::context(
 				array(
 					'url'       => home_url( '/' ),
@@ -668,7 +670,13 @@ final class Admin {
 			'console'     => array(),
 			'elements'    => array(),
 			'breadcrumbs' => array(),
+			'network'     => array(),
+			'perf'        => null,
+			'storage'     => null,
+			'notes'       => array(),
+			'extra'       => array(),
 			'reporter'    => get_current_user_id(),
+			'screenshot'  => null,
 		);
 		$post_id = Rest::store( $report );
 		if ( is_wp_error( $post_id ) ) {

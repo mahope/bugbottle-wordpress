@@ -171,7 +171,8 @@ final class Reports_List_Table extends \WP_List_Table {
 				esc_html__( 'Delete permanently', 'bugbottle' )
 			),
 		);
-		return $this->row_actions( $actions ) . parent::handle_row_actions( $item, $column_name, $primary );
+		// Comes with the button that unfolds the row on a phone.
+		return $this->row_actions( $actions );
 	}
 
 	/**

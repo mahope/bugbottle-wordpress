@@ -61,7 +61,7 @@ function bb_check( string $name = '', $expected = null, $actual = null ): array 
 }
 
 /** Stores a report with a picture and returns its id. */
-function bb_report( int $reporter = 0, ?string $contact = null, string $message = 'A report' ): int {
+function bb_report( int $reporter = 0, ?string $contact = null, string $message = 'A report', array $extra = array( 'appVersion' => '7.1' ) ): int {
 	return (int) Storage::insert(
 		array(
 			'type'        => 'bug',
@@ -72,7 +72,7 @@ function bb_report( int $reporter = 0, ?string $contact = null, string $message 
 			'elements'    => array(),
 			'breadcrumbs' => array(),
 			'reporter'    => $reporter,
-			'extra'       => array( 'appVersion' => '7.1' ),
+			'extra'       => $extra,
 			'screenshot'  => Storage::store_screenshot( "\x89PNG\r\n\x1a\n" ),
 		)
 	);
@@ -171,6 +171,7 @@ $bb_path  = (string) Storage::screenshot_path( $bb_id );
 $bb_html  = bb_screen();
 $bb_found = preg_match( '/href="([^"]*action=bugbottle_delete[^"]*report=' . $bb_id . '\b[^"]*)"/', $bb_html, $bb_match );
 bb_check( 'the list has a delete link for the report', 1, $bb_found );
+bb_check( 'and one button per report to unfold the row on a phone', substr_count( $bb_html, 'name="reports[]"' ), substr_count( $bb_html, 'class="toggle-row"' ) );
 wp_parse_str( (string) wp_parse_url( html_entity_decode( $bb_match[1] ?? '' ), PHP_URL_QUERY ), $bb_query );
 
 $_GET     = array_merge( $bb_query, array( '_wpnonce' => 'wrong' ) );
@@ -229,7 +230,7 @@ bb_check( 'the exporter is registered', array( Privacy::class, 'export' ), $bb_e
 bb_check( 'the eraser is registered', array( Privacy::class, 'erase' ), $bb_erasers['bugbottle']['callback'] ?? null );
 
 $bb_mine   = array(
-	bb_report( $bb_reporter, null, 'The <button> is broken' ),
+	bb_report( $bb_reporter, null, 'The <button> is broken', array( 'appVersion' => '7.1', 'Type' => 'app-type' ) ),
 	bb_report( 0, $bb_email ),
 	bb_report( 0, 'Write to ' . strtoupper( $bb_email ) . '.' ),
 );
@@ -249,6 +250,11 @@ bb_check( 'and is done', true, $bb_export['done'] );
 $bb_values = implode( "\n", array_column( $bb_export['data'][0]['data'], 'value' ) );
 bb_check( 'a tag in the message survives as text', true, str_contains( $bb_values, 'The &lt;button&gt; is broken' ) );
 bb_check( 'the extra fields are in it', true, str_contains( $bb_values, '7.1' ) );
+bb_check(
+	'also one with the name of a field of ours, next to that field',
+	array( 'Bug', 'app-type' ),
+	array_column( array_filter( $bb_export['data'][0]['data'], static fn( array $field ): bool => 'Type' === $field['name'] ), 'value' )
+);
 bb_check( 'an address nobody used finds nothing', array(), Privacy::export( "nobody-$bb_tag@example.test" )['data'] );
 bb_check( 'nor does something that is not an address', array(), Privacy::export( '%' )['data'] );
 
@@ -297,12 +303,34 @@ bb_check( 'and offers a test report', true, str_contains( $bb_html, 'value="bugb
 bb_check( 'the test report needs a nonce', 'died', bb_outcome( array( Admin::class, 'handle_send_sample' ) ) );
 $_REQUEST['_wpnonce'] = wp_create_nonce( 'bugbottle_send_sample' );
 $bb_stored            = did_action( 'bugbottle_report_stored' );
+$bb_keys              = array();
+add_action(
+	'bugbottle_report_stored',
+	static function ( int $id, array $report ) use ( &$bb_keys ) {
+		$bb_keys[] = array_keys( $report );
+	},
+	10,
+	2
+);
 $bb_sent              = bb_outcome( array( Admin::class, 'handle_send_sample' ) );
 $_REQUEST             = array();
 bb_check( 'sending it opens a report', 1, preg_match( '/^redirect .*page=bugbottle&report=(\d+)$/', $bb_sent, $bb_match ) );
 bb_check( 'which exists', Storage::POST_TYPE, get_post_type( (int) ( $bb_match[1] ?? 0 ) ) );
 bb_check( 'and went the way a real one goes', $bb_stored + 1, did_action( 'bugbottle_report_stored' ) );
 bb_check( 'the list has a table again', true, str_contains( bb_screen(), 'wp-list-table' ) );
+
+$bb_request = new WP_REST_Request( 'POST', '/bugbottle/v1/report' );
+$bb_request->set_header( 'Content-Type', 'application/json' );
+$bb_request->set_body( (string) wp_json_encode( array( 'type' => 'bug', 'message' => 'A real one' ) ) );
+bb_check( 'a real report is accepted', 201, rest_do_request( $bb_request )->get_status() );
+bb_check( 'and the action gets the same fields for both', $bb_keys[1] ?? null, $bb_keys[0] ?? null );
+
+// --- the settings screen -----------------------------------------------------
+
+add_settings_error( Settings::OPTION, 'bugbottle_test', 'A message about a field' );
+ob_start();
+Settings::render_page();
+bb_check( 'the settings screen prints what the save had to say', true, str_contains( (string) ob_get_clean(), 'A message about a field' ) );
 
 // --- the plugins screen ------------------------------------------------------
 

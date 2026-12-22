@@ -143,7 +143,7 @@ final class Settings {
 	/**
 	 * A value that cannot be used keeps the setting as it was and gets an error
 	 * of its own on the screen, naming the value. A field that was not posted at
-	 * all gets its default.
+	 * all gets its default, except the shortcut, which becomes none.
 	 *
 	 * @param mixed $input Raw $_POST value for the option.
 	 * @return array<string, mixed>
@@ -206,10 +206,11 @@ final class Settings {
 		$out['trigger_selector'] = sanitize_text_field( self::text( $input, 'trigger_selector' ) );
 
 		// `esc_url_raw()` puts http:// in front of anything without a scheme, so
-		// a typo would be saved as an address nobody typed.
+		// a typo would be saved as an address nobody typed. It also accepts one
+		// without a host, or with a space in it.
 		$logo = trim( self::text( $input, 'logo_url' ) );
 		if ( '' !== $logo ) {
-			$valid = 1 === preg_match( '#^(https?:/)?/#i', $logo ) ? esc_url_raw( $logo ) : '';
+			$valid = 1 === preg_match( '~^(https?://[^\s/?#]+([/?#]|$)|/)~i', $logo ) ? esc_url_raw( $logo ) : '';
 			if ( '' !== $valid ) {
 				$out['logo_url'] = $valid;
 			} else {
@@ -289,10 +290,14 @@ final class Settings {
 			'signing_keys'    => __( 'Signing keys were not changed: there can be 10 keys at most, of 200 characters at most.', 'bugbottle' ),
 		);
 		foreach ( $errors as $key => $value ) {
+			// WordPress stands in for these two on a server without mbstring.
+			if ( mb_strlen( $value ) > 100 ) {
+				$value = mb_substr( $value, 0, 99 ) . '…';
+			}
 			add_settings_error(
 				self::OPTION,
 				'bugbottle_' . $key,
-				esc_html( sprintf( $messages[ $key ], mb_strimwidth( $value, 0, 100, '…' ) ) )
+				esc_html( sprintf( $messages[ $key ], $value ) )
 			);
 		}
 		add_settings_error( self::OPTION, 'bugbottle_rest_saved', esc_html__( 'The other settings were saved.', 'bugbottle' ), 'success' );

@@ -245,6 +245,19 @@ Settings::sanitize( array( 'primary_color' => '<b>red</b>' ) );
 check( 'what was typed is escaped in the message', true, str_contains( $errors['bugbottle_primary_color'][1], '&lt;b&gt;red' ) );
 
 $errors = array();
+Settings::sanitize( array( 'primary_color' => str_repeat( 'æ', 101 ) ) );
+check( 'a long value is cut to 100 characters in the message', true, str_contains( $errors['bugbottle_primary_color'][1], '&quot;' . str_repeat( 'æ', 99 ) . '…&quot;' ) );
+
+foreach ( array( 'https://', 'https:///logo.png', 'https://not a url', 'https://?x' ) as $value ) {
+	$errors = array();
+	$saved  = Settings::sanitize( array( 'logo_url' => $value ) );
+	check( "a logo address without a host is refused: $value", array( $stored['logo_url'], true ), array( $saved['logo_url'], isset( $errors['bugbottle_logo_url'] ) ) );
+}
+foreach ( array( 'https://example.test', 'HTTP://example.test:8080/my logo.png?v=2' ) as $value ) {
+	check( "a logo address with one is saved: $value", $value, Settings::sanitize( array( 'logo_url' => $value ) )['logo_url'] );
+}
+
+$errors = array();
 $saved  = Settings::sanitize( $stored );
 check( 'good values are saved', $stored, array_intersect_key( $saved, $stored ) );
 check( 'without an error', array(), $errors );

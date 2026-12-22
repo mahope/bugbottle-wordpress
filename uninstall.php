@@ -79,7 +79,14 @@ function uninstall_site(): void {
 	delete_option( Email::FAILURE_OPTION );
 }
 
-if ( is_multisite() ) {
+/** Does it on every site there is, except one that runs another copy. */
+function uninstall(): void {
+	if ( ! is_multisite() ) {
+		if ( ! used_by_another_copy() ) {
+			uninstall_site();
+		}
+		return;
+	}
 	$site_ids = get_sites(
 		array(
 			'fields' => 'ids',
@@ -93,6 +100,6 @@ if ( is_multisite() ) {
 		}
 		restore_current_blog();
 	}
-} elseif ( ! used_by_another_copy() ) {
-	uninstall_site();
 }
+
+uninstall();

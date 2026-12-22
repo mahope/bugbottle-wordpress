@@ -2,7 +2,7 @@
 Contributors: mahope
 Tags: bug report, feedback, screenshot, support, qa
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Stable tag: 1.0.0
 License: GPL-2.0-or-later
@@ -229,7 +229,7 @@ Fixes a report the offline queue kept through an outage being refused and delete
 Updates the bundled panel to bugbottle 0.13.0. A report queued while the browser was offline is no longer lost when it will not fit in storage: the picture is dropped and a line saying so is stored and shown with the report. No settings changed; existing reports are untouched.
 
 = 0.5.0 =
-Updates the bundled panel to bugbottle 0.9.0 and adds an optional contact field, off by default, so a report can say how to reach the person who wrote it - and the notification email can reply to them. It is personal data you asked for; read what the setting says beside the box before you turn it on. Also fixes the notification email's screenshot link, which always answered 401. Existing reports are untouched.
+Adds an optional contact field, off by default, and fixes the screenshot link in the notification email. The contact line is personal data you asked for; read the setting before you turn it on. Existing reports are untouched.
 
 = 0.4.1 =
 The panel can take a screenshot for the first time. Versions 0.1.0 to 0.4.0 never took one, whatever the readme said. Turn on the new "Screenshots" setting - off by default - and read what it says beside the box first. Existing reports are untouched.

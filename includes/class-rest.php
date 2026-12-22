@@ -59,6 +59,7 @@ final class Rest {
 	/** Seconds a report waits for others from the same reporter to be counted. */
 	private const RATE_LOCK_TIMEOUT = 3;
 
+	/** Registers the route that receives reports and the one that serves screenshots. */
 	public static function register_routes(): void {
 		register_rest_route(
 			self::NAMESPACE,
@@ -100,6 +101,7 @@ final class Rest {
 	 * second time to work out the `Allow` header, so anything counted here is
 	 * counted twice. `receive_report()` does it.
 	 *
+	 * @param \WP_REST_Request $request The request.
 	 * @return true|\WP_Error
 	 */
 	public static function may_report( \WP_REST_Request $request ) {
@@ -178,6 +180,9 @@ final class Rest {
 	/**
 	 * Adds one report to the count under a key, unless the limit is reached.
 	 *
+	 * @param string $key    The transient the count is kept in.
+	 * @param int    $limit  Number of reports per window.
+	 * @param int    $window Length of the window in seconds.
 	 * @return int The same as `spend_allowance()`.
 	 */
 	private static function count_report( string $key, int $limit, int $window ): int {
@@ -207,6 +212,7 @@ final class Rest {
 	 * because MySQL allows 64 characters, and carries the database and the table
 	 * prefix because a lock is shared by every site on the database server.
 	 *
+	 * @param string $key The transient the count is kept in.
 	 * @return string|false|null The lock's name, false when it is still held by
 	 *                           other reports after the timeout, or null when the
 	 *                           database has no such locks. The limit then still
@@ -224,7 +230,11 @@ final class Rest {
 		return '1' === (string) $taken ? $name : false;
 	}
 
-	/** Releases a lock `lock()` took. */
+	/**
+	 * Releases a lock `lock()` took.
+	 *
+	 * @param string $name What `lock()` returned.
+	 */
 	private static function unlock( string $name ): void {
 		global $wpdb;
 		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -243,6 +253,7 @@ final class Rest {
 	/**
 	 * Validates and stores a report.
 	 *
+	 * @param \WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function receive_report( \WP_REST_Request $request ) {
@@ -407,6 +418,7 @@ final class Rest {
 	/**
 	 * Streams the PNG. `id` is a post id; the file name comes from that row.
 	 *
+	 * @param \WP_REST_Request $request The request.
 	 * @return \WP_Error|never
 	 */
 	public static function serve_screenshot( \WP_REST_Request $request ) {
@@ -429,7 +441,11 @@ final class Rest {
 		exit;
 	}
 
-	/** The URL the admin screens link a screenshot at. */
+	/**
+	 * The URL the admin screens link a screenshot at.
+	 *
+	 * @param int $post_id The stored report.
+	 */
 	public static function screenshot_url( int $post_id ): string {
 		return rest_url( self::NAMESPACE . '/screenshot/' . $post_id );
 	}
@@ -444,6 +460,8 @@ final class Rest {
 	 * report. The nonce in the query string is where WordPress looks second,
 	 * and it is the only thing that makes the picture render. It authorises
 	 * nothing on its own: the capability check still runs.
+	 *
+	 * @param int $post_id The stored report.
 	 */
 	public static function screenshot_src( int $post_id ): string {
 		return add_query_arg( '_wpnonce', wp_create_nonce( 'wp_rest' ), self::screenshot_url( $post_id ) );

@@ -48,6 +48,8 @@ final class Settings {
 	public const DEFAULT_SHORTCUT = 'mod+shift+b';
 
 	/**
+	 * Every setting and the value it has until somebody saves the screen.
+	 *
 	 * @return array<string, mixed>
 	 */
 	public static function defaults(): array {
@@ -79,6 +81,8 @@ final class Settings {
 	}
 
 	/**
+	 * The stored settings, with a default for each one that is missing.
+	 *
 	 * @return array<string, mixed>
 	 */
 	public static function all(): array {
@@ -87,6 +91,9 @@ final class Settings {
 	}
 
 	/**
+	 * One setting, or null when there is no such key.
+	 *
+	 * @param string $key The setting to read.
 	 * @return mixed
 	 */
 	public static function get( string $key ) {
@@ -94,10 +101,20 @@ final class Settings {
 		return $all[ $key ] ?? null;
 	}
 
+	/**
+	 * One setting as a boolean.
+	 *
+	 * @param string $key The setting to read.
+	 */
 	public static function bool( string $key ): bool {
 		return (bool) self::get( $key );
 	}
 
+	/**
+	 * One setting as a string, empty when it is not one.
+	 *
+	 * @param string $key The setting to read.
+	 */
 	public static function string( string $key ): string {
 		$value = self::get( $key );
 		return is_string( $value ) ? $value : '';
@@ -141,6 +158,8 @@ final class Settings {
 	}
 
 	/**
+	 * Turns whatever the form posted into settings that are safe to store.
+	 *
 	 * A value that cannot be used keeps the setting as it was and gets an error
 	 * of its own on the screen, naming the value. A field that was not posted at
 	 * all gets its default, except the shortcut, which becomes none.
@@ -253,6 +272,7 @@ final class Settings {
 	 * A posted field as a string, or the empty string when it is not text.
 	 *
 	 * @param array<string, mixed> $input The posted settings.
+	 * @param string               $key   The field to read.
 	 */
 	private static function text( array $input, string $key ): string {
 		$value = $input[ $key ] ?? '';
@@ -357,7 +377,8 @@ final class Settings {
 		$value = is_scalar( $raw ) ? (string) $raw : '';
 		$value = str_replace( "\0", '', $value );
 		$lines = array();
-		foreach ( preg_split( '/\R/', $value ) ?: array() as $line ) {
+		$typed = preg_split( '/\R/', $value );
+		foreach ( is_array( $typed ) ? $typed : array() as $line ) {
 			$line = trim( $line );
 			if ( '' !== $line && ! in_array( $line, $lines, true ) ) {
 				$lines[] = $line;
@@ -641,6 +662,11 @@ final class Settings {
 		return $choices;
 	}
 
+	/**
+	 * The translated name of a Language choice.
+	 *
+	 * @param string $code A locale code, or "auto".
+	 */
 	private static function locale_label( string $code ): string {
 		$labels = array(
 			'auto' => __( 'Auto (site language)', 'bugbottle' ),
@@ -656,6 +682,11 @@ final class Settings {
 		return $labels[ $code ] ?? $code;
 	}
 
+	/**
+	 * The translated name of a contact mode.
+	 *
+	 * @param string $mode A contact mode.
+	 */
 	private static function contact_label( string $mode ): string {
 		$labels = array(
 			self::CONTACT_OFF      => __( 'Do not ask', 'bugbottle' ),
@@ -665,6 +696,11 @@ final class Settings {
 		return $labels[ $mode ] ?? $mode;
 	}
 
+	/**
+	 * The translated name of a panel position.
+	 *
+	 * @param string $position A panel position.
+	 */
 	public static function position_label( string $position ): string {
 		$labels = array(
 			'bottom-right' => __( 'Bottom right', 'bugbottle' ),

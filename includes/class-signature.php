@@ -72,11 +72,13 @@ final class Signature {
 	 * a key is otherwise taken exactly as written, because it is an opaque
 	 * secret and we do not get to decide what characters belong in one.
 	 *
+	 * @param string $raw The setting as it was typed.
 	 * @return list<string>
 	 */
 	public static function parse_keys( string $raw ): array {
-		$keys = array();
-		foreach ( preg_split( '/\R/', $raw ) ?: array() as $line ) {
+		$keys  = array();
+		$lines = preg_split( '/\R/', $raw );
+		foreach ( is_array( $lines ) ? $lines : array() as $line ) {
 			$line = trim( $line );
 			if ( '' !== $line && ! in_array( $line, $keys, true ) ) {
 				$keys[] = $line;
@@ -96,6 +98,7 @@ final class Signature {
 	 * characters — a digest of the wrong shape can never match one of ours, and
 	 * refusing it here keeps `hash_equals` from being handed rubbish.
 	 *
+	 * @param string $header The signature header.
 	 * @return array{t: string, v1: string}|null
 	 */
 	public static function parse_header( string $header ): ?array {
@@ -125,6 +128,9 @@ final class Signature {
 
 	/**
 	 * Whether the timestamp is inside the window, in either direction.
+	 *
+	 * @param string $t      The timestamp from the header, in unix milliseconds.
+	 * @param int    $now_ms Now, in unix milliseconds.
 	 */
 	public static function is_fresh( string $t, int $now_ms ): bool {
 		return abs( $now_ms - (int) $t ) <= self::SKEW_MS;
@@ -134,6 +140,10 @@ final class Signature {
 	 * The digest the library would have produced for this body and timestamp
 	 * under this key. Shared by the verification and by the tests, so both
 	 * sides compute it the same way or neither does.
+	 *
+	 * @param string $key      The signing key.
+	 * @param string $t        The timestamp, in unix milliseconds.
+	 * @param string $raw_body The bytes as they arrived.
 	 */
 	public static function digest( string $key, string $t, string $raw_body ): string {
 		return hash_hmac( 'sha256', $t . '.' . $raw_body, $key );
@@ -144,7 +154,10 @@ final class Signature {
 	 * tried even after one matches: bailing out early would leak, in the time
 	 * taken, which key it was.
 	 *
-	 * @param list<string> $keys The configured keys.
+	 * @param string   $raw_body The bytes as they arrived.
+	 * @param string   $t        The timestamp from the header.
+	 * @param string   $v1       The digest from the header.
+	 * @param string[] $keys     The configured keys.
 	 */
 	public static function matches( string $raw_body, string $t, string $v1, array $keys ): bool {
 		$ok = false;
@@ -161,7 +174,7 @@ final class Signature {
 	 *
 	 * @param string        $raw_body The bytes as they arrived.
 	 * @param string        $header   The signature header, '' when absent.
-	 * @param list<string>  $keys     The configured keys.
+	 * @param string[]      $keys     The configured keys.
 	 * @param int           $now_ms   Now, in unix milliseconds.
 	 * @param callable|null $claim    Given the digest, returns false if it has
 	 *                                been accepted before and records it
@@ -206,6 +219,7 @@ final class Signature {
 	 * A site with no key configured verifies nothing and accepts everything;
 	 * a site with a key requires one, which is the library's own default.
 	 *
+	 * @param \WP_REST_Request $request The request.
 	 * @return true|\WP_Error
 	 */
 	public static function check( \WP_REST_Request $request ) {
@@ -236,6 +250,8 @@ final class Signature {
 	 * from `php://input` before it parsed anything, so it is the raw string
 	 * for a real HTTP request and for anything `rest_do_request` was handed a
 	 * body for. `php://input` is the fallback for a request built without one.
+	 *
+	 * @param \WP_REST_Request $request The request.
 	 */
 	public static function raw_body( \WP_REST_Request $request ): string {
 		$body = $request->get_body();
@@ -259,6 +275,8 @@ final class Signature {
 	 * It lives for twice the skew, because a timestamp five minutes in the
 	 * future is still fresh five minutes from now — the window a digest can be
 	 * reused in is the whole ten minutes, not the five.
+	 *
+	 * @param string $digest A digest that has been verified.
 	 */
 	public static function claim( string $digest ): bool {
 		$key = self::SEEN_PREFIX . $digest;

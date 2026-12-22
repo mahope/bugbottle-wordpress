@@ -25,6 +25,7 @@ final class Admin {
 
 	public const PAGE = 'bugbottle';
 
+	/** Adds the menu page and its settings submenu. */
 	public static function register_menu(): void {
 		$hook = add_menu_page(
 			__( 'Bug reports', 'bugbottle' ),
@@ -73,6 +74,7 @@ final class Admin {
 		self::render_list();
 	}
 
+	/** The list screen. */
 	private static function render_list(): void {
 		$has_reports = Storage::has_reports();
 		$status      = isset( $_GET['status'] ) ? sanitize_key( (string) $_GET['status'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -206,6 +208,11 @@ final class Admin {
 		}
 	}
 
+	/**
+	 * The detail screen for one report.
+	 *
+	 * @param int $report_id The report to show.
+	 */
 	private static function render_detail( int $report_id ): void {
 		$post = get_post( $report_id );
 		if ( ! $post instanceof \WP_Post || Storage::POST_TYPE !== $post->post_type ) {
@@ -273,16 +280,17 @@ final class Admin {
 			?>
 
 			<?php if ( $has_shot ) : ?>
+				<?php
+				/* translators: %s: the title of the report, which is its first line. */
+				$shot_alt = sprintf( __( 'The page as the reporter saw it when they sent %s.', 'bugbottle' ), get_the_title( $post ) );
+				?>
 				<h2><?php esc_html_e( 'Screenshot', 'bugbottle' ); ?></h2>
 				<p class="description">
 					<?php esc_html_e( 'Served only to administrators, through the plugin route. It is not in the media library and has no public URL.', 'bugbottle' ); ?>
 				</p>
 				<p>
 					<img src="<?php echo esc_url( Rest::screenshot_src( $report_id ) ); ?>"
-						alt="<?php
-						/* translators: %s: the title of the report, which is its first line. */
-						echo esc_attr( sprintf( __( 'The page as the reporter saw it when they sent %s.', 'bugbottle' ), get_the_title( $post ) ) );
-						?>"
+						alt="<?php echo esc_attr( $shot_alt ); ?>"
 						style="max-width:100%;height:auto;border:1px solid #c3c4c7">
 				</p>
 			<?php endif; ?>
@@ -369,7 +377,11 @@ final class Admin {
 		<?php
 	}
 
-	/** The translated verb for a breadcrumb kind. */
+	/**
+	 * The translated verb for a breadcrumb kind.
+	 *
+	 * @param string $kind A breadcrumb kind.
+	 */
 	private static function breadcrumb_label( string $kind ): string {
 		switch ( $kind ) {
 			case 'click':
@@ -530,7 +542,10 @@ final class Admin {
 			return;
 		}
 		$rows = array();
-		foreach ( array( 'local' => 'localStorage', 'session' => 'sessionStorage' ) as $key => $label ) {
+		foreach ( array(
+			'local'   => 'localStorage',
+			'session' => 'sessionStorage',
+		) as $key => $label ) {
 			if ( ! isset( $storage[ $key ] ) || ! is_array( $storage[ $key ] ) ) {
 				continue;
 			}
@@ -614,6 +629,7 @@ final class Admin {
 		self::delete_and_redirect( array_unique( $ids ) );
 	}
 
+	/** Stops the request of anybody who may not delete reports. */
 	private static function require_delete_permission(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to delete a report.', 'bugbottle' ), '', array( 'response' => 403 ) );
@@ -655,9 +671,9 @@ final class Admin {
 		}
 		check_admin_referer( 'bugbottle_send_sample' );
 
-		$agent  = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
+		$agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
 		// Every field a real report has, for whoever listens to the action.
-		$report = array(
+		$report  = array(
 			'type'        => 'other',
 			'message'     => __( 'This is a test report', 'bugbottle' ) . "\n\n" . __( 'It was sent from wp-admin. A real one also carries what the browser recorded: errors, failed requests and what the reporter did just before. Delete this one when you have seen it.', 'bugbottle' ),
 			'contact'     => null,
@@ -740,6 +756,7 @@ final class Admin {
 		<?php
 	}
 
+	/** The address of the settings screen. */
 	private static function settings_url(): string {
 		return admin_url( 'admin.php?page=' . self::PAGE . '-settings' );
 	}
@@ -761,6 +778,8 @@ final class Admin {
 	/**
 	 * The translated label for a report type. The Markdown rendering keeps the
 	 * library's English labels on purpose; these are for the screens.
+	 *
+	 * @param string $type A report type.
 	 */
 	public static function type_label( string $type ): string {
 		switch ( $type ) {

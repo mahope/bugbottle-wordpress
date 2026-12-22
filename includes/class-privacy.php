@@ -29,6 +29,8 @@ final class Privacy {
 	private const PER_PAGE = 50;
 
 	/**
+	 * Adds the exporter to the ones WordPress runs.
+	 *
 	 * @param array<string, array<string, mixed>> $exporters Registered exporters.
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -41,6 +43,8 @@ final class Privacy {
 	}
 
 	/**
+	 * Adds the eraser to the ones WordPress runs.
+	 *
 	 * @param array<string, array<string, mixed>> $erasers Registered erasers.
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -53,6 +57,8 @@ final class Privacy {
 	}
 
 	/**
+	 * One batch of the reports that belong to an address.
+	 *
 	 * @param string $email Address the request is about.
 	 * @param int    $page  Which batch, from 1.
 	 * @return array{data: array<int, array<string, mixed>>, done: bool}
@@ -129,6 +135,7 @@ final class Privacy {
 	/**
 	 * The reports that belong to an address, oldest first.
 	 *
+	 * @param string $email Address the request is about.
 	 * @return int[]
 	 */
 	private static function report_ids( string $email ): array {
@@ -171,6 +178,8 @@ final class Privacy {
 	}
 
 	/**
+	 * The reports that match one meta query clause.
+	 *
 	 * @param array<string, string> $meta One meta query clause.
 	 * @return int[]
 	 */
@@ -191,6 +200,7 @@ final class Privacy {
 	 * is an HTML page and WordPress strips tags from the values, so they are
 	 * escaped here: a report about a `<button>` should still say so.
 	 *
+	 * @param \WP_Post $post The stored report.
 	 * @return array<int, array{name: string, value: string}>
 	 */
 	private static function fields( \WP_Post $post ): array {

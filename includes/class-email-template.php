@@ -96,9 +96,11 @@ code{font-family:' . self::MONO . ';font-size:13px}
 		$html      = self::document( $report, $parts, $max_lines );
 		// The message and the facts are never cut, so this ends at one line of
 		// each list rather than at a promise.
-		while ( $max_lines > 1 && strlen( $html ) > self::MAX_BYTES ) {
+		$bytes = strlen( $html );
+		while ( $max_lines > 1 && $bytes > self::MAX_BYTES ) {
 			$max_lines = intdiv( $max_lines, 2 );
 			$html      = self::document( $report, $parts, $max_lines );
+			$bytes     = strlen( $html );
 		}
 		return $html;
 	}
@@ -106,6 +108,8 @@ code{font-family:' . self::MONO . ';font-size:13px}
 	/**
 	 * Not `esc_html()`, which leaves an entity somebody typed as it is and so
 	 * shows a report about `&lt;` as one about `<`.
+	 *
+	 * @param string $text Plain text.
 	 */
 	private static function escape( string $text ): string {
 		return htmlspecialchars( $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
@@ -115,16 +119,29 @@ code{font-family:' . self::MONO . ';font-size:13px}
 	 * One line from the Markdown renderer: escaped, with its code spans kept.
 	 * Escaping comes first, so the only tags in the result are the ones added
 	 * here.
+	 *
+	 * @param string $line A line of Markdown.
 	 */
 	private static function inline( string $line ): string {
 		return (string) preg_replace( '/`([^`]+)`/', '<code>$1</code>', self::escape( $line ) );
 	}
 
+	/**
+	 * Cuts a text that is too long, with an ellipsis.
+	 *
+	 * @param string $text The text.
+	 * @param int    $max  Longest it may be, in characters.
+	 */
 	private static function clip( string $text, int $max ): string {
 		return mb_strlen( $text ) > $max ? rtrim( mb_substr( $text, 0, $max - 1 ) ) . '…' : $text;
 	}
 
-	/** A section: its heading and whatever goes under it, as one table row. */
+	/**
+	 * A section: its heading and whatever goes under it, as one table row.
+	 *
+	 * @param string $heading The heading, as text.
+	 * @param string $body    What goes under it, as finished HTML.
+	 */
 	private static function section( string $heading, string $body ): string {
 		return '<tr><td class="bb-pad" style="padding:0 32px 28px">' . "\n"
 			. '<h2 class="bb-ink" style="margin:0 0 10px;font-family:' . self::SANS . ';font-size:16px;line-height:22px;font-weight:bold;color:#0d2a24">' . self::escape( $heading ) . "</h2>\n"
@@ -160,8 +177,11 @@ code{font-family:' . self::MONO . ';font-size:13px}
 	 * A section with the newest entries of a list, and a heading that says when
 	 * that is not all of them. Nothing at all for an empty list.
 	 *
-	 * @param array<int, mixed>                    $all  Every entry.
-	 * @param callable(array<int, mixed>): string $body Renders the entries kept.
+	 * @param string            $heading The heading, as text.
+	 * @param array<int, mixed> $all     Every entry.
+	 * @param int               $max     How many entries to keep.
+	 * @param callable          $body    Renders the entries kept.
+	 * @phpstan-param callable(array<int, mixed>): string $body
 	 */
 	private static function newest( string $heading, array $all, int $max, callable $body ): string {
 		if ( array() === $all ) {
@@ -174,6 +194,8 @@ code{font-family:' . self::MONO . ';font-size:13px}
 	}
 
 	/**
+	 * The console on a dark ground, a paragraph for each entry.
+	 *
 	 * @param array<int, array<string, mixed>> $entries Validated console entries.
 	 */
 	private static function console_block( array $entries ): string {
@@ -193,7 +215,12 @@ code{font-family:' . self::MONO . ';font-size:13px}
 			. $body . '</td></tr></table>';
 	}
 
-	/** Outlook draws the VML shape and everything else draws the padded link. */
+	/**
+	 * Outlook draws the VML shape and everything else draws the padded link.
+	 *
+	 * @param string $label The label, as text.
+	 * @param string $url   Where it goes.
+	 */
 	private static function button( string $label, string $url ): string {
 		$href = self::escape( $url );
 		$text = self::escape( $label );
@@ -206,6 +233,7 @@ code{font-family:' . self::MONO . ';font-size:13px}
 	 *
 	 * @param array<string, mixed>  $report The report.
 	 * @param array<string, string> $facts  The caller's own facts.
+	 * @param int                   $max    How many entries each list shows.
 	 */
 	private static function sections( array $report, array $facts, int $max ): string {
 		$max_chars = $max * self::CHARS_PER_LINE;
@@ -235,13 +263,13 @@ code{font-family:' . self::MONO . ';font-size:13px}
 				array_map( static fn( array $element ): string => $plain( self::clip( Markdown::element_line( $element ), $max_chars ) ), $kept )
 			)
 		);
-		$out .= self::newest(
+		$out     .= self::newest(
 			'Console',
 			Validator::console( $report['console'] ?? null ),
 			$max,
 			static fn( array $kept ): string => self::console_block( $kept )
 		);
-		$out .= self::newest(
+		$out     .= self::newest(
 			'What happened before',
 			Validator::breadcrumbs( $report['breadcrumbs'] ?? null ),
 			$max,
@@ -249,7 +277,7 @@ code{font-family:' . self::MONO . ';font-size:13px}
 				array_map( static fn( array $crumb ): string => $plain( Markdown::breadcrumb_line( $crumb ) ), $kept )
 			)
 		);
-		$out .= self::newest(
+		$out     .= self::newest(
 			'Requests',
 			Validator::network( $report['network'] ?? null ),
 			$max,
@@ -286,8 +314,11 @@ code{font-family:' . self::MONO . ';font-size:13px}
 	}
 
 	/**
-	 * @param array<string, mixed>                                                                                           $report The report.
-	 * @param array{subject: string, intro: string, lang: string, button: string, url: string, facts: array<string, string>} $parts  See `render()`.
+	 * The whole mail, with at most so many entries in each list.
+	 *
+	 * @param array<string, mixed>                                                                                           $report    The report.
+	 * @param array{subject: string, intro: string, lang: string, button: string, url: string, facts: array<string, string>} $parts     See `render()`.
+	 * @param int                                                                                                            $max_lines How many entries each list shows.
 	 */
 	private static function document( array $report, array $parts, int $max_lines ): string {
 		$message = Validator::message( $report['message'] ?? null ) ?? '';

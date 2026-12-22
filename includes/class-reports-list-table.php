@@ -28,6 +28,7 @@ final class Reports_List_Table extends \WP_List_Table {
 
 	private const PER_PAGE = 20;
 
+	/** Names the table for the markup core prints around it. */
 	public function __construct() {
 		parent::__construct(
 			array(
@@ -39,6 +40,8 @@ final class Reports_List_Table extends \WP_List_Table {
 	}
 
 	/**
+	 * The columns and their headings.
+	 *
 	 * @return array<string, string>
 	 */
 	public function get_columns(): array {
@@ -62,12 +65,15 @@ final class Reports_List_Table extends \WP_List_Table {
 	}
 
 	/**
+	 * What can be done with the ticked reports.
+	 *
 	 * @return array<string, string>
 	 */
 	protected function get_bulk_actions(): array {
 		return array( 'delete' => __( 'Delete permanently', 'bugbottle' ) );
 	}
 
+	/** Queries the page of reports the request asked for. */
 	public function prepare_items(): void {
 		$this->_column_headers = array( $this->get_columns(), array(), array(), 'title' );
 
@@ -106,6 +112,8 @@ final class Reports_List_Table extends \WP_List_Table {
 	}
 
 	/**
+	 * The status links above the table.
+	 *
 	 * @return array<string, string>
 	 */
 	protected function get_views(): array {
@@ -113,12 +121,12 @@ final class Reports_List_Table extends \WP_List_Table {
 		$base    = admin_url( 'admin.php?page=bugbottle' );
 		$views   = array();
 		foreach ( array(
-			''                    => __( 'All', 'bugbottle' ),
-			Storage::STATUS_OPEN  => __( 'Open', 'bugbottle' ),
-			Storage::STATUS_DONE  => __( 'Done', 'bugbottle' ),
+			''                   => __( 'All', 'bugbottle' ),
+			Storage::STATUS_OPEN => __( 'Open', 'bugbottle' ),
+			Storage::STATUS_DONE => __( 'Done', 'bugbottle' ),
 		) as $key => $label ) {
-			$url            = '' === $key ? $base : add_query_arg( 'status', $key, $base );
-			$views[ $key ]  = sprintf(
+			$url           = '' === $key ? $base : add_query_arg( 'status', $key, $base );
+			$views[ $key ] = sprintf(
 				'<a href="%s"%s>%s</a>',
 				esc_url( $url ),
 				$current === $key ? ' class="current"' : '',
@@ -134,6 +142,8 @@ final class Reports_List_Table extends \WP_List_Table {
 	}
 
 	/**
+	 * The checkbox for the bulk action.
+	 *
 	 * @param \WP_Post $item The report.
 	 */
 	public function column_cb( $item ): string {
@@ -146,6 +156,8 @@ final class Reports_List_Table extends \WP_List_Table {
 	}
 
 	/**
+	 * The delete link under a report's title.
+	 *
 	 * @param \WP_Post $item        The report.
 	 * @param string   $column_name Column being rendered.
 	 * @param string   $primary     The primary column.
@@ -154,7 +166,7 @@ final class Reports_List_Table extends \WP_List_Table {
 		if ( $primary !== $column_name ) {
 			return '';
 		}
-		$url = add_query_arg(
+		$url     = add_query_arg(
 			array(
 				'action' => 'bugbottle_delete',
 				'report' => $item->ID,
@@ -176,6 +188,8 @@ final class Reports_List_Table extends \WP_List_Table {
 	}
 
 	/**
+	 * Every cell except the title.
+	 *
 	 * @param \WP_Post $item        The report.
 	 * @param string   $column_name Column name.
 	 */
@@ -207,6 +221,8 @@ final class Reports_List_Table extends \WP_List_Table {
 	}
 
 	/**
+	 * The title cell, linking to the detail screen.
+	 *
 	 * @param \WP_Post $item The report.
 	 */
 	public function column_title( $item ): string {

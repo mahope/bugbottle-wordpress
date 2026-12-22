@@ -42,7 +42,7 @@ const VERSION = '1.0.0';
  * same commit that replaces the file, so the enqueued URL busts caches when
  * the bundle changes and not when the plugin does.
  */
-const LIB_VERSION = '1.0.0';
+const LIB_VERSION = '1.1.0';
 
 define( 'BUGBOTTLE_FILE', __FILE__ );
 define( 'BUGBOTTLE_DIR', plugin_dir_path( __FILE__ ) );
@@ -56,11 +56,11 @@ define( 'BUGBOTTLE_URL', plugin_dir_url( __FILE__ ) );
  * liability nobody asked for.
  */
 spl_autoload_register(
-	static function ( string $class ): void {
-		if ( ! str_starts_with( $class, __NAMESPACE__ . '\\' ) ) {
+	static function ( string $class_name ): void {
+		if ( ! str_starts_with( $class_name, __NAMESPACE__ . '\\' ) ) {
 			return;
 		}
-		$relative = substr( $class, strlen( __NAMESPACE__ ) + 1 );
+		$relative = substr( $class_name, strlen( __NAMESPACE__ ) + 1 );
 		$file     = BUGBOTTLE_DIR . 'includes/class-' . str_replace( '_', '-', strtolower( $relative ) ) . '.php';
 		if ( is_readable( $file ) ) {
 			require_once $file;
@@ -100,6 +100,7 @@ function activate(): void {
 	flush_rewrite_rules();
 }
 
+/** On deactivation: rebuild the rewrite rules. The reports stay. */
 function deactivate(): void {
 	// Nobody would be listening. The reports themselves are stored.
 	wp_unschedule_hook( Email::EVENT );

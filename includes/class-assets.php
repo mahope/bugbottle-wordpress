@@ -38,6 +38,7 @@ final class Assets {
 	/** `assets/mount.js`, the plugin's own script that mounts the panel. */
 	public const MOUNT_HANDLE = 'bugbottle-mount';
 
+	/** Puts the panel, and the renderer when it is wanted, on the page. */
 	public static function enqueue(): void {
 		if ( ! self::should_show() ) {
 			return;

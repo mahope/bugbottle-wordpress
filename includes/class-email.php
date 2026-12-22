@@ -38,7 +38,11 @@ final class Email {
 	/** Why the last mail failed. Gone as soon as one is sent. */
 	public const FAILURE_OPTION = 'bugbottle_mail_failure';
 
-	/** @var int[] Reports to mail when this request has been answered. */
+	/**
+	 * Reports to mail when this request has been answered.
+	 *
+	 * @var int[]
+	 */
 	private static array $pending = array();
 
 	/**
@@ -48,6 +52,8 @@ final class Email {
 	 * is sent on `shutdown`. Anywhere else `shutdown` still holds the
 	 * connection open, and a cron event does it instead. The event is started
 	 * at once rather than left for the next visitor.
+	 *
+	 * @param int $post_id The stored report.
 	 */
 	public static function queue_report( int $post_id ): void {
 		if ( '' === self::recipient() ) {
@@ -86,6 +92,7 @@ final class Email {
 		return is_email( $recipient ) ? $recipient : '';
 	}
 
+	/** Whether PHP can close the connection and carry on. */
 	private static function can_finish_request(): bool {
 		return function_exists( 'fastcgi_finish_request' ) || function_exists( 'litespeed_finish_request' );
 	}
@@ -93,6 +100,7 @@ final class Email {
 	/**
 	 * Emails one stored report to the configured recipient.
 	 *
+	 * @param int $post_id The stored report.
 	 * @return bool False when there is no recipient, no such report, or
 	 *              `wp_mail` refused it.
 	 */
@@ -153,6 +161,8 @@ final class Email {
 	/**
 	 * Sends a mail in the same layout to show that mail works, without storing
 	 * a report. Sent at once: whoever pressed the button is waiting to be told.
+	 *
+	 * @param string $recipient Where to send it.
 	 */
 	public static function send_test( string $recipient ): bool {
 		$switched = switch_to_locale( get_locale() );
@@ -179,9 +189,13 @@ final class Email {
 	/**
 	 * Hands one mail to `wp_mail` and remembers why, if it fails.
 	 *
-	 * @param array<string, mixed>  $report  The report.
-	 * @param array<string, string> $facts   What the site knows about it.
-	 * @param string[]              $headers Extra mail headers.
+	 * @param string                $recipient Where to send it.
+	 * @param array<string, mixed>  $report    The report.
+	 * @param string                $title     The report's title, for the subject.
+	 * @param string                $button    The label of the button.
+	 * @param string                $url       Where the button goes.
+	 * @param array<string, string> $facts     What the site knows about it.
+	 * @param string[]              $headers   Extra mail headers.
 	 */
 	private static function deliver( string $recipient, array $report, string $title, string $button, string $url, array $facts, array $headers ): bool {
 		$subject = sprintf(
@@ -213,7 +227,7 @@ final class Email {
 
 		$reason = '';
 		// `wp_mail` takes one body. The other goes on the mailer itself.
-		$add_text = static function ( $mailer ) use ( $text ): void {
+		$add_text   = static function ( $mailer ) use ( $text ): void {
 			$mailer->AltBody = $text; // phpcs:ignore WordPress.NamingConventions.ValidVariableName
 		};
 		$on_failure = static function ( $error ) use ( &$reason ): void {
@@ -268,6 +282,8 @@ final class Email {
 
 	/**
 	 * A display name for the reporter, or "not logged in" when there was none.
+	 *
+	 * @param int $user_id The user id, 0 when nobody was logged in.
 	 */
 	public static function reporter_name( int $user_id ): string {
 		if ( $user_id <= 0 ) {

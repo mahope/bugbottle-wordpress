@@ -44,6 +44,9 @@ repository directly; keep the two in step.
   subscriber no longer downloads on a site where only administrators report.
 - `tests/test-rest-access.php` covers the nonce, the roles, `defer` and the
   rate limits against a real WordPress.
+- **CI on every push and pull request** (#13): PHPStan, WPCS, the PHP tests,
+  the tests that need a real WordPress, and Plugin Check over the built zip. `tests/run-wordpress.sh` runs the WordPress half locally.
+- `bin/sync-library.sh --seal` takes the sync markers out of released sections.
 
 ### Changed
 
@@ -70,6 +73,33 @@ repository directly; keep the two in step.
   `window.bugbottle` while the page loads has to wait for `DOMContentLoaded`.
 - A report over a rate limit is answered with a `Retry-After` header beside
   the 429.
+<!-- sync-library: replaced on every run; the prose around it is not -->
+- **`assets/bugbottle.js` is bugbottle 1.1.0**, 72,713 bytes (md5
+  `1dbc9b61f3d0f77fc5c9962584386416`), copied verbatim from that release's `dist/bugbottle.js`.
+  `LIB_VERSION` is `1.1.0`, which is what busts the cache on both
+  enqueued files.
+- **`assets/bugbottle-screenshot.js` was rebuilt** against
+  `bugbottle@1.1.0` with `bin/build-screenshot-bundle.sh`, whose
+  `LIB_VERSION` is pinned to match: 14,999 bytes, md5 `4d0c5877cebf008ecce21f71d3e8d3e3`.
+<!-- /sync-library -->
+
+  Both lines were written by `bin/sync-library.sh v1.1.0`. What a site notices:
+  the panel stays inside a phone's screen with the picture editor open, text
+  typed while a screenshot is being taken is no longer lost, two pictures taken
+  at once cannot leave a field showing bullets, and one unanswered request no
+  longer blocks the offline queue. The confirmation now names the report's
+  number in every language, "Reference: 6" in English: it is the id the REST
+  route has always returned, which is the report's WordPress post id. The
+  Danish confirmation is also reworded.
+- No setting is added for the library's new area and element screenshots: the
+  script-tag build does not carry `bugbottle/region`, so the panel here still
+  offers the whole page, and no report carries a `screenshotRegion`.
+- `src/report-core.ts` and `src/markdown.ts` moved, but the fixture in
+  `tests/test-report-parity.php` gives the same Markdown and JSON through
+  1.1.0, so its expectations were not regenerated. The timestamp clipping 1.1.0
+  added was already in `includes/class-validator.php`.
+- The PHP follows the WordPress coding standards, with the ruleset in
+  `phpcs.xml.dist`. Docblocks and formatting; nothing behaves differently.
 
 ### Fixed
 
@@ -88,6 +118,13 @@ repository directly; keep the two in step.
   permission callback again to build the `Allow` header, and the count was kept
   there. It is kept in the route's callback now, and the hour runs from the
   first report rather than the latest.
+- **`bin/sync-library.sh` no longer rewrites a released changelog section**
+  (#8). It replaced the first pair of its markers in the file, whichever
+  section they were in; now it only looks under Unreleased.
+  `tests/test-sync-library.sh` pins it. With no Unreleased section it stops
+  before writing anything.
+- `bin/sync-library.sh` runs the bundle script through `bash`, so it no longer
+  stops halfway on Linux, where that script is not executable.
 
 ## 1.0.0 — 2026-09-08
 

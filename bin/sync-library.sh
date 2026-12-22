@@ -172,7 +172,7 @@ sed -i.bak "s/^LIB_VERSION=\"[^\"]*\"\$/LIB_VERSION=\"$version\"/" "$root/bin/bu
 
 if [ "$build_bundle" -eq 1 ]; then
 	echo "rebuilding assets/bugbottle-screenshot.js against bugbottle@$version…"
-	"$root/bin/build-screenshot-bundle.sh" >/dev/null ||
+	bash "$root/bin/build-screenshot-bundle.sh" >/dev/null ||
 		die "bin/build-screenshot-bundle.sh failed (node, npm and the registry?)"
 else
 	echo "skipping the screenshot rebuild (--no-bundle); the two bundles may now disagree"

@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Everything that needs no WordPress, on the oldest PHP the plugin supports.
+  php:
+    name: PHPStan, WPCS and the PHP tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.1"
+          tools: composer
+          coverage: none
+
+      - name: Install dev dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      - name: WordPress coding standards
+        run: vendor/bin/phpcs
+
+      # A glob, so a new test file runs without being named here. The one left
+      # out needs a WordPress and runs in the job below.
+      - name: PHP tests
+        run: |
+          status=0
+          for test in tests/test-*.php; do
+            if [ "$test" = "tests/test-rest-signature.php" ]; then continue; fi
+            echo "== $test"
+            php "$test" || status=1
+          done
+          exit $status
+
+      - name: sync-library.sh leaves released changelog sections alone
+        run: bash tests/test-sync-library.sh
+
+  wordpress:
+    name: REST route and Plugin Check on WordPress
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wordpress
+        ports:
+          - 3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=2s
+          --health-timeout=5s
+          --health-retries=30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mysqli
+          tools: wp-cli
+          coverage: none
+
+      - name: Run against a scratch WordPress
+        env:
+          DB_HOST: 127.0.0.1:${{ job.services.db.ports['3306'] }}
+          DB_NAME: wordpress
+          DB_USER: root
+          DB_PASSWORD: root
+        run: bash tests/run-wordpress.sh

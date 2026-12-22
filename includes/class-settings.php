@@ -48,6 +48,8 @@ final class Settings {
 	public const DEFAULT_SHORTCUT = 'mod+shift+b';
 
 	/**
+	 * Every setting and the value it has until somebody saves the screen.
+	 *
 	 * @return array<string, mixed>
 	 */
 	public static function defaults(): array {
@@ -78,6 +80,8 @@ final class Settings {
 	}
 
 	/**
+	 * The stored settings, with a default for each one that is missing.
+	 *
 	 * @return array<string, mixed>
 	 */
 	public static function all(): array {
@@ -86,6 +90,9 @@ final class Settings {
 	}
 
 	/**
+	 * One setting, or null when there is no such key.
+	 *
+	 * @param string $key The setting to read.
 	 * @return mixed
 	 */
 	public static function get( string $key ) {
@@ -93,10 +100,20 @@ final class Settings {
 		return $all[ $key ] ?? null;
 	}
 
+	/**
+	 * One setting as a boolean.
+	 *
+	 * @param string $key The setting to read.
+	 */
 	public static function bool( string $key ): bool {
 		return (bool) self::get( $key );
 	}
 
+	/**
+	 * One setting as a string, empty when it is not one.
+	 *
+	 * @param string $key The setting to read.
+	 */
 	public static function string( string $key ): string {
 		$value = self::get( $key );
 		return is_string( $value ) ? $value : '';
@@ -130,6 +147,8 @@ final class Settings {
 	}
 
 	/**
+	 * Turns whatever the form posted into settings that are safe to store.
+	 *
 	 * @param mixed $input Raw $_POST value for the option.
 	 * @return array<string, mixed>
 	 */
@@ -155,16 +174,16 @@ final class Settings {
 			$out[ $flag ] = ! empty( $input[ $flag ] );
 		}
 
-		$locale = isset( $input['locale'] ) ? (string) $input['locale'] : 'auto';
+		$locale        = isset( $input['locale'] ) ? (string) $input['locale'] : 'auto';
 		$out['locale'] = in_array( $locale, self::LOCALES, true ) ? $locale : 'auto';
 
-		$contact = isset( $input['contact'] ) ? (string) $input['contact'] : self::CONTACT_OFF;
+		$contact        = isset( $input['contact'] ) ? (string) $input['contact'] : self::CONTACT_OFF;
 		$out['contact'] = in_array( $contact, self::CONTACT_MODES, true ) ? $contact : self::CONTACT_OFF;
 
-		$position = isset( $input['position'] ) ? (string) $input['position'] : 'bottom-right';
+		$position        = isset( $input['position'] ) ? (string) $input['position'] : 'bottom-right';
 		$out['position'] = in_array( $position, self::POSITIONS, true ) ? $position : 'bottom-right';
 
-		$colour = isset( $input['primary_color'] ) ? sanitize_hex_color( (string) $input['primary_color'] ) : null;
+		$colour               = isset( $input['primary_color'] ) ? sanitize_hex_color( (string) $input['primary_color'] ) : null;
 		$out['primary_color'] = $colour ?? self::defaults()['primary_color'];
 
 		$out['brand_name']       = sanitize_text_field( (string) ( $input['brand_name'] ?? '' ) );
@@ -174,7 +193,7 @@ final class Settings {
 
 		$out['signing_keys'] = self::signing_keys( $input['signing_keys'] ?? '' );
 
-		$recipient = trim( (string) ( $input['email_recipient'] ?? '' ) );
+		$recipient              = trim( (string) ( $input['email_recipient'] ?? '' ) );
 		$out['email_recipient'] = is_email( $recipient ) ? sanitize_email( $recipient ) : '';
 
 		return $out;
@@ -215,7 +234,8 @@ final class Settings {
 		$value = is_scalar( $raw ) ? (string) $raw : '';
 		$value = str_replace( "\0", '', $value );
 		$lines = array();
-		foreach ( preg_split( '/\R/', $value ) ?: array() as $line ) {
+		$typed = preg_split( '/\R/', $value );
+		foreach ( is_array( $typed ) ? $typed : array() as $line ) {
 			$line = trim( $line );
 			if ( '' !== $line && ! in_array( $line, $lines, true ) ) {
 				$lines[] = mb_substr( $line, 0, 200 );
@@ -454,6 +474,11 @@ final class Settings {
 		<?php
 	}
 
+	/**
+	 * The translated name of a Language choice.
+	 *
+	 * @param string $code A locale code, or "auto".
+	 */
 	private static function locale_label( string $code ): string {
 		$labels = array(
 			'auto' => __( 'Auto (site language)', 'bugbottle' ),
@@ -469,6 +494,11 @@ final class Settings {
 		return $labels[ $code ] ?? $code;
 	}
 
+	/**
+	 * The translated name of a contact mode.
+	 *
+	 * @param string $mode A contact mode.
+	 */
 	private static function contact_label( string $mode ): string {
 		$labels = array(
 			self::CONTACT_OFF      => __( 'Do not ask', 'bugbottle' ),
@@ -478,6 +508,11 @@ final class Settings {
 		return $labels[ $mode ] ?? $mode;
 	}
 
+	/**
+	 * The translated name of a panel position.
+	 *
+	 * @param string $position A panel position.
+	 */
 	private static function position_label( string $position ): string {
 		$labels = array(
 			'bottom-right' => __( 'Bottom right', 'bugbottle' ),

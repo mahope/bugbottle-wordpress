@@ -56,11 +56,11 @@ define( 'BUGBOTTLE_URL', plugin_dir_url( __FILE__ ) );
  * liability nobody asked for.
  */
 spl_autoload_register(
-	static function ( string $class ): void {
-		if ( ! str_starts_with( $class, __NAMESPACE__ . '\\' ) ) {
+	static function ( string $class_name ): void {
+		if ( ! str_starts_with( $class_name, __NAMESPACE__ . '\\' ) ) {
 			return;
 		}
-		$relative = substr( $class, strlen( __NAMESPACE__ ) + 1 );
+		$relative = substr( $class_name, strlen( __NAMESPACE__ ) + 1 );
 		$file     = BUGBOTTLE_DIR . 'includes/class-' . str_replace( '_', '-', strtolower( $relative ) ) . '.php';
 		if ( is_readable( $file ) ) {
 			require_once $file;
@@ -90,6 +90,7 @@ function activate(): void {
 	flush_rewrite_rules();
 }
 
+/** On deactivation: rebuild the rewrite rules. The reports stay. */
 function deactivate(): void {
 	flush_rewrite_rules();
 }

@@ -9,12 +9,17 @@
 	},
 	"require-dev": {
 		"php-stubs/wordpress-stubs": "^6.4",
-		"phpstan/phpstan": "^2.0"
+		"phpstan/phpstan": "^2.0",
+		"wp-coding-standards/wpcs": "^3.4"
 	},
 	"scripts": {
-		"check": "phpstan analyse --memory-limit=1G"
+		"check": "phpstan analyse --memory-limit=1G",
+		"lint": "phpcs"
 	},
 	"config": {
-		"sort-packages": true
+		"sort-packages": true,
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		}
 	}
 }

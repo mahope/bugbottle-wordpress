@@ -46,6 +46,7 @@ final class Rest {
 
 	private const RATE_WINDOW = HOUR_IN_SECONDS;
 
+	/** Registers the route that receives reports and the one that serves screenshots. */
 	public static function register_routes(): void {
 		register_rest_route(
 			self::NAMESPACE,
@@ -83,6 +84,7 @@ final class Rest {
 	 * (`rest_cookie_check_errors`), so "logged in" here means "logged in and
 	 * the nonce checked out".
 	 *
+	 * @param \WP_REST_Request $request The request.
 	 * @return true|\WP_Error
 	 */
 	public static function may_report( \WP_REST_Request $request ) {
@@ -145,6 +147,7 @@ final class Rest {
 	/**
 	 * Validates and stores a report.
 	 *
+	 * @param \WP_REST_Request $request The request.
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function receive_report( \WP_REST_Request $request ) {
@@ -276,6 +279,7 @@ final class Rest {
 	/**
 	 * Streams the PNG. `id` is a post id; the file name comes from that row.
 	 *
+	 * @param \WP_REST_Request $request The request.
 	 * @return \WP_Error|never
 	 */
 	public static function serve_screenshot( \WP_REST_Request $request ) {
@@ -298,7 +302,11 @@ final class Rest {
 		exit;
 	}
 
-	/** The URL the admin screens link a screenshot at. */
+	/**
+	 * The URL the admin screens link a screenshot at.
+	 *
+	 * @param int $post_id The stored report.
+	 */
 	public static function screenshot_url( int $post_id ): string {
 		return rest_url( self::NAMESPACE . '/screenshot/' . $post_id );
 	}
@@ -313,6 +321,8 @@ final class Rest {
 	 * report. The nonce in the query string is where WordPress looks second,
 	 * and it is the only thing that makes the picture render. It authorises
 	 * nothing on its own: the capability check still runs.
+	 *
+	 * @param int $post_id The stored report.
 	 */
 	public static function screenshot_src( int $post_id ): string {
 		return add_query_arg( '_wpnonce', wp_create_nonce( 'wp_rest' ), self::screenshot_url( $post_id ) );

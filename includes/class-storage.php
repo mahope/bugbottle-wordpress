@@ -50,6 +50,7 @@ final class Storage {
 	public const STATUS_OPEN = 'open';
 	public const STATUS_DONE = 'done';
 
+	/** Registers the private post type reports are stored as. */
 	public static function register_post_type(): void {
 		register_post_type(
 			self::POST_TYPE,
@@ -129,6 +130,7 @@ final class Storage {
 	/**
 	 * Writes decoded PNG bytes under a random name.
 	 *
+	 * @param string $bytes The decoded PNG.
 	 * @return string|null The file name (not a path, not a URL), or null on failure.
 	 */
 	public static function store_screenshot( string $bytes ): ?string {
@@ -136,8 +138,8 @@ final class Storage {
 		if ( null === $dir ) {
 			return null;
 		}
-		$name = bin2hex( random_bytes( 16 ) ) . '.png';
-		$path = $dir . '/' . $name;
+		$name    = bin2hex( random_bytes( 16 ) ) . '.png';
+		$path    = $dir . '/' . $name;
 		$written = file_put_contents( $path, $bytes ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		if ( false === $written ) {
 			return null;
@@ -150,6 +152,8 @@ final class Storage {
 	 * or the name is not one we wrote. The name is only ever read back from
 	 * the row, so this is belt and braces — but a path traversal here would
 	 * hand out arbitrary files, so it is worth the four lines.
+	 *
+	 * @param int $post_id The stored report.
 	 */
 	public static function screenshot_path( int $post_id ): ?string {
 		$name = get_post_meta( $post_id, self::META_SCREENSHOT, true );
@@ -237,6 +241,7 @@ final class Storage {
 	/**
 	 * Reads a stored report back into the shape `Markdown::render` wants.
 	 *
+	 * @param \WP_Post $post The stored report.
 	 * @return array<string, mixed>
 	 */
 	public static function to_report( \WP_Post $post ): array {
@@ -259,12 +264,21 @@ final class Storage {
 		);
 	}
 
+	/**
+	 * Whether a report is open or done. Anything unrecognised is open.
+	 *
+	 * @param int $post_id The stored report.
+	 */
 	public static function status( int $post_id ): string {
 		$status = get_post_meta( $post_id, self::META_STATUS, true );
 		return self::STATUS_DONE === $status ? self::STATUS_DONE : self::STATUS_OPEN;
 	}
 
 	/**
+	 * Reads a meta value that was stored as JSON. Empty when it is absent or broken.
+	 *
+	 * @param int    $post_id The stored report.
+	 * @param string $key     The meta key.
 	 * @return array<mixed>
 	 */
 	private static function json_meta( int $post_id, string $key ): array {

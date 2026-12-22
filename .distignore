@@ -19,6 +19,7 @@ vendor
 node_modules
 composer.json
 composer.lock
+phpcs.xml.dist
 phpstan.neon
 phpstan-bootstrap.php
 CHANGELOG.md

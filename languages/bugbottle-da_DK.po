@@ -744,8 +744,12 @@ msgid "You do not have permission to send a test report."
 msgstr "Du har ikke adgang til at sende en testrapport."
 
 #: includes/class-admin.php:661
-msgid "This is a test report, sent from wp-admin. A real one also carries what the browser recorded: errors, failed requests and what the reporter did just before. Delete this one when you have seen it."
-msgstr "Dette er en testrapport, sendt fra wp-admin. En rigtig rapport har også det med, som browseren har registreret: fejl, mislykkede kald og det, afsenderen gjorde lige inden. Slet denne, når du har set den."
+msgid "This is a test report"
+msgstr "Dette er en testrapport"
+
+#: includes/class-admin.php:661
+msgid "It was sent from wp-admin. A real one also carries what the browser recorded: errors, failed requests and what the reporter did just before. Delete this one when you have seen it."
+msgstr "Den er sendt fra wp-admin. En rigtig rapport har også det med, som browseren har registreret: fejl, mislykkede kald og det, afsenderen gjorde lige inden. Slet denne, når du har set den."
 
 #: includes/class-privacy.php:70
 msgid "Reports sent with the report panel on this site."

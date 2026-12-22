@@ -228,9 +228,20 @@ final class Storage {
 		}
 	}
 
-	/** Whether the site has any report at all, whatever its status. */
+	/**
+	 * Whether the site has any report at all, whatever its status. Not
+	 * `wp_count_posts()`: its cached number outlives a deleted post on a site
+	 * with a persistent object cache.
+	 */
 	public static function has_reports(): bool {
-		return (int) ( wp_count_posts( self::POST_TYPE )->private ?? 0 ) > 0;
+		return array() !== get_posts(
+			array(
+				'post_type'   => self::POST_TYPE,
+				'post_status' => 'private',
+				'numberposts' => 1,
+				'fields'      => 'ids',
+			)
+		);
 	}
 
 	/**

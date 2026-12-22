@@ -58,7 +58,7 @@ The reporting library publishes a privacy checklist - the questions to answer be
 
 = For developers =
 
-Two filters, `bugbottle_show_panel` and `bugbottle_panel_config`, and one action, `bugbottle_report_stored`, fired after a report is saved. The REST route is `POST /wp-json/bugbottle/v1/report`.
+Four filters, `bugbottle_show_panel`, `bugbottle_panel_config`, `bugbottle_rate_limit` and `bugbottle_rate_window`, and one action, `bugbottle_report_stored`, fired after a report is saved. The REST route is `POST /wp-json/bugbottle/v1/report`.
 
 = Source and licence =
 
@@ -74,7 +74,7 @@ It bundles the official build of the bugbottle library (https://github.com/mahop
 2. Or upload the zip: **Plugins -> Add New -> Upload Plugin**, choose the file, install and activate.
 3. Go to **Bug reports -> Settings** and set an email recipient, or plan to read the reports in wp-admin instead.
 
-There is no build step and no Composer requirement. The plugin is PHP and two JavaScript files, the second of which is only loaded when Screenshots is on.
+There is no build step and no Composer requirement. The plugin is PHP and three JavaScript files, one of which is only loaded when Screenshots is on.
 
 Updating replaces the plugin directory. Reports and settings live in the database and survive it.
 
@@ -113,6 +113,18 @@ The row is deleted. The screenshot file is left on disk on purpose: an accidenta
 
 Not by default. Turn it on under **Bug reports -> Settings**; anonymous reports are then rate-limited to ten an hour per IP address. Requiring people to be signed in is worth considering: an anonymous screenshot is one nobody can be asked about later.
 
+= Does it work with a page cache? =
+
+Yes. A page for a visitor who is not logged in carries no nonce, so a report sent from a page the cache has kept for days is accepted. Version 1.0.0 and earlier put a nonce on those pages, and WordPress refused the report with a 403 once it had expired. Clear the page cache after updating, so the old pages are gone.
+
+= Is there a limit for logged-in users? =
+
+Yes, ten reports in ten minutes per user. After that the route answers 429 with a `Retry-After` header until the ten minutes are over. Developers can change it with the `bugbottle_rate_limit` and `bugbottle_rate_window` filters.
+
+= Can I show the panel to some roles only? =
+
+Yes. Tick them under **Roles** in **Bug reports -> Settings**. With none ticked, which is the default, every logged-in user sees it. People who do not see the panel do not load its scripts either. Visitors who are not logged in are covered by their own setting.
+
 = Can I make the endpoint refuse reports that were not signed? =
 
 Yes, but read what it is first. Put one or more keys in "Signing key(s)" under **Bug reports -> Settings** and the route then requires an `X-Bugbottle-Signature` header computed over the raw request body with one of them. **A key that is sent to the browser is public** - it is in the page source, so anyone who wants it has it. Signing raises the cost of posting junk from a script that has not read your page. It is spam deterrence beside the rate limit, it is not authentication, and it does not secure the endpoint.
@@ -145,7 +157,7 @@ Yes. Put a CSS selector for it in "Trigger selector" on the settings screen. Lea
 
 = Does it need Composer or a build step? =
 
-No. Composer is used only to run PHPStan while developing; the shipped plugin is PHP and two JavaScript files.
+No. Composer is used only to run PHPStan while developing; the shipped plugin is PHP and three JavaScript files.
 
 == Screenshots ==
 
@@ -155,6 +167,14 @@ No. Composer is used only to run PHPStan while developing; the shipped plugin is
 4. The settings screen: language, colour, position, branding, the keyboard shortcut, the contact field, the evidence switches, screenshots, the timings and storage snapshot, shake to report, signing keys and the email recipient.
 
 == Changelog ==
+
+= Unreleased =
+* **Fixed: reports from visitors who are not logged in failed with a 403 on cached pages.** The page carried a nonce, and WordPress refuses an expired one even from somebody who needs none. Those pages carry no nonce now. Clear your page cache after updating.
+* **Logged-in users have a rate limit**: ten reports in ten minutes per user, where there was none. The new filters `bugbottle_rate_limit` and `bugbottle_rate_window` change it, for visitors who are not logged in too.
+* A report over a limit is answered with 429 and a `Retry-After` header.
+* Fixed: visitors who are not logged in got five reports an hour, not the ten the settings screen promises, because each one was counted twice. The hour now runs from the first report rather than the latest.
+* **New "Roles" setting** for which logged-in users see the panel. None ticked, the default, is all of them, as before.
+* The scripts load with `defer`, so they no longer hold up the page. The code that mounts the panel moved from the page into `assets/mount.js`. A theme with an inline script that uses `window.bugbottle` while the page loads has to wait for `DOMContentLoaded`.
 
 = 1.0.0 =
 * **Version 1.0.** The reporting library reached 1.0.0 today and this plugin goes with it. From here both follow semantic versioning as a promise rather than an intention: a setting, a filter, an action, the REST route or a stored field can only be removed or renamed in a major version, a new one of any of them is a minor version, and a patch changes behaviour only where the behaviour was a bug. Nothing on your site changes in this release - it is the version number saying what the next version number will mean.

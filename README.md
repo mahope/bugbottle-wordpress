@@ -19,8 +19,9 @@ button does nothing"* is not a report anyone can act on.
   your uploads directory. There is no vendor in the middle.
 - **Your language, your brand.** Eight locales, following the site language by
   default; colour, position, name and logo on the settings screen.
-- **No build step, no Composer.** The plugin is PHP and two JavaScript files,
-  the second of which is only loaded when screenshots are on.
+- **No build step, no Composer.** The plugin is PHP and three small JavaScript
+  files: the panel, the script that mounts it, and a screenshot renderer that
+  is only loaded when screenshots are on.
 
 Requires WordPress 6.4 and PHP 8.1.
 
@@ -48,6 +49,7 @@ database, not in the plugin directory.
 | Show the report panel on the front end | Whether the panel is rendered at all. Off leaves the REST route working, so your own form can still post to it. |
 | Only for logged-in users | Hides the panel and refuses reports from visitors who are not signed in. |
 | Accept reports from visitors who are not logged in | Anonymous reports, rate-limited to 10 per hour per IP address. Off by default. |
+| Roles | Which logged-in users see the panel. None ticked, the default, means all of them. The scripts are not loaded for anybody who does not see the panel. It decides who is shown the panel, not who may post to the route, and it does not affect visitors who are not logged in. |
 | Language | The language the panel speaks: `auto` follows the site language, or pick one of Danish, English, Swedish, Norwegian, German, Dutch, French, Spanish. |
 | Primary colour | The accent: trigger button, primary action, focus ring. |
 | Position | Which corner the floating button sits in. |
@@ -68,7 +70,7 @@ database, not in the plugin directory.
 
 ### For developers
 
-Two filters, both in `includes/class-assets.php`:
+Two filters for the panel, both in `includes/class-assets.php`:
 
 ```php
 // Hide the panel on some pages.
@@ -81,6 +83,23 @@ add_filter( 'bugbottle_panel_config', function ( $config ) {
 } );
 ```
 
+Two for the rate limits, in `includes/class-rest.php`. A logged-in user may
+send 10 reports in 10 minutes, and an address that is not logged in 10 in an
+hour. Both filters get the user id, which is `0` for a visitor who is not
+logged in:
+
+```php
+// 30 reports per window for logged-in users. Zero or less means no limit.
+add_filter( 'bugbottle_rate_limit', fn( $limit, $user_id ) => $user_id > 0 ? 30 : $limit, 10, 2 );
+
+// The length of the window, in seconds.
+add_filter( 'bugbottle_rate_window', fn( $window, $user_id ) => $user_id > 0 ? HOUR_IN_SECONDS : $window, 10, 2 );
+```
+
+A report over the limit is answered with `429` and a `Retry-After` header in
+seconds. Keep the limit above five: that is how many reports the offline queue
+holds, it delivers them in one go, and it discards a report that is refused.
+
 And one action, after a report is stored:
 
 ```php
@@ -91,7 +110,10 @@ add_action( 'bugbottle_report_stored', function ( int $post_id, array $report ) 
 
 The REST route is `POST /wp-json/bugbottle/v1/report`. It takes the ordinary
 bugbottle JSON body, and a logged-in caller identifies itself with the standard
-`X-WP-Nonce` header. Everything in the body is validated exactly as
+`X-WP-Nonce` header. A visitor who is not logged in sends no nonce, and the
+panel is given none: a page cache can serve a page for longer than a nonce
+lives, and WordPress refuses an expired nonce even from somebody it would have
+let in without one. Everything in the body is validated exactly as
 `bugbottle/server` validates it — the rules are ported to PHP in
 `includes/class-validator.php`, and `includes/class-markdown.php` is the same
 port of the library's `toMarkdown`, so the summary in wp-admin and in the email
@@ -355,10 +377,10 @@ bumping it is what makes browsers fetch the new file. The plugin's own
 that moves both bundles to a new version.
 
 The plugin does not use the bundle's `data-*` auto-mount. It enqueues the file
-in the footer and follows it with a small inline script that calls
-`window.bugbottle.mount()` explicitly, because the mount needs the REST nonce
-in a header and a nonce does not belong in an attribute that a cached page
-would serve to the next visitor.
+with `defer` and follows it with `assets/mount.js`, also deferred, which calls
+`window.bugbottle.mount()` explicitly with the settings printed inline as
+`window.bugbottleConfig`. `mount.js` is a file because WordPress drops `defer`
+from a script that has an inline script after it.
 
 `mount()` rather than the library's own `mountBugbottle()`: since 0.7.0 the
 panel takes the annotator as a function you hand in, so nobody pays for a
@@ -380,7 +402,7 @@ Since 0.4.1 there is a second file for it. `assets/bugbottle-screenshot.js` is
 the library's `bugbottle/html-to-image` entry bundled together with
 `html-to-image` as an IIFE that sets `window.bugbottleScreenshot`, and it is
 enqueued only when **Screenshots** is on, with the panel bundle as its
-dependency. The mount script then passes
+dependency. `assets/mount.js` then passes
 `window.bugbottleScreenshot.htmlToImage` as `screenshot`, which is what makes
 the panel show the row — and, because `mount()` has already handed the
 annotator in, what puts "Edit picture" under the preview.
@@ -440,7 +462,7 @@ wp i18n update-po languages/bugbottle.pot languages/bugbottle-da_DK.po
 wp i18n make-mo languages/bugbottle-da_DK.po languages/
 ```
 
-There are six test files, none of which needs a framework:
+There are seven test files, none of which needs a framework:
 
 ```bash
 php tests/test-report-parity.php      # the validators and the Markdown, against the library
@@ -449,10 +471,11 @@ php tests/test-screenshot.php         # the PNG decoder and the Screenshots sett
 php tests/test-signature.php          # the signature rules, no WordPress needed
 php tests/test-email.php              # the notification body: no screenshot link, an admin link that works
 wp eval-file tests/test-rest-signature.php   # the REST route, from a scratch install
+wp eval-file tests/test-rest-access.php      # the nonce, the roles, defer and the rate limits, likewise
 ```
 
-The last writes settings and stores reports, so point it at a scratch install
-and never at a live site. All six exit non-zero on a failure.
+The last two write settings and store reports, so point them at a scratch install
+and never at a live site. All seven exit non-zero on a failure.
 
 One thing none of them can see is what happens in a browser across two page
 loads, which is where the offline queue lives:

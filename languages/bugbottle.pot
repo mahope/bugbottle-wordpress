@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Bugbottle 0.6.0\n"
+"Project-Id-Version: Bugbottle 1.0.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/bugbottle\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-08T09:51:42+00:00\n"
+"POT-Creation-Date: 2026-12-22T20:24:24+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: bugbottle\n"
@@ -53,7 +53,7 @@ msgid "All reports"
 msgstr ""
 
 #: includes/class-admin.php:50
-#: includes/class-settings.php:241
+#: includes/class-settings.php:273
 msgid "Bugbottle settings"
 msgstr ""
 
@@ -73,7 +73,7 @@ msgid "No email recipient is set, so reports are only stored here. %s"
 msgstr ""
 
 #: includes/class-admin.php:104
-#: includes/class-rest.php:285
+#: includes/class-rest.php:345
 msgid "No such report."
 msgstr ""
 
@@ -318,323 +318,339 @@ msgstr ""
 msgid "No reports yet."
 msgstr ""
 
-#: includes/class-rest.php:104
+#: includes/class-rest.php:118
 msgid "You must be logged in to send a report."
 msgstr ""
 
-#: includes/class-rest.php:111
+#: includes/class-rest.php:202
+msgid "You have sent too many reports. Try again later."
+msgstr ""
+
+#: includes/class-rest.php:203
 msgid "Too many reports from this address. Try again later."
 msgstr ""
 
-#: includes/class-rest.php:162
+#: includes/class-rest.php:222
 msgid "Unknown report type."
 msgstr ""
 
-#: includes/class-rest.php:170
+#: includes/class-rest.php:230
 msgid "A report needs a message."
 msgstr ""
 
-#: includes/class-rest.php:217
+#: includes/class-rest.php:277
 msgid "The report could not be stored."
 msgstr ""
 
-#: includes/class-rest.php:289
+#: includes/class-rest.php:349
 msgid "That report has no screenshot."
 msgstr ""
 
-#: includes/class-settings.php:236
+#: includes/class-settings.php:268
 msgid "You do not have permission to change these settings."
 msgstr ""
 
-#: includes/class-settings.php:246
+#: includes/class-settings.php:278
 msgid "Panel"
 msgstr ""
 
-#: includes/class-settings.php:250
+#: includes/class-settings.php:282
 msgid "Show the report panel on the front end"
 msgstr ""
 
-#: includes/class-settings.php:254
+#: includes/class-settings.php:286
 msgid "Only for logged-in users"
 msgstr ""
 
-#: includes/class-settings.php:258
+#: includes/class-settings.php:290
 msgid "Accept reports from visitors who are not logged in (rate-limited to 10 per hour per IP address)"
 msgstr ""
 
-#: includes/class-settings.php:263
-msgid "Language"
+#: includes/class-settings.php:295
+msgid "Roles"
 msgstr ""
 
-#: includes/class-settings.php:272
-msgid "The language the panel speaks. Auto follows the site language."
+#: includes/class-settings.php:298
+msgid "Roles that see the panel"
 msgstr ""
 
-#: includes/class-settings.php:276
-msgid "Primary colour"
-msgstr ""
-
-#: includes/class-settings.php:280
-msgid "Position"
-msgstr ""
-
-#: includes/class-settings.php:292
-msgid "Brand name"
-msgstr ""
-
-#: includes/class-settings.php:296
-msgid "Logo URL"
-msgstr ""
-
-#: includes/class-settings.php:300
-msgid "Trigger selector"
-msgstr ""
-
-#: includes/class-settings.php:303
-msgid "A CSS selector for your own button. Leave empty for the floating button."
-msgstr ""
-
-#: includes/class-settings.php:307
-msgid "Keyboard shortcut"
+#: includes/class-settings.php:306
+msgid "Which logged-in users see the panel. Leave every box empty to show it to all of them. The scripts are only loaded for people who see the panel. Visitors who are not logged in are covered by the settings above."
 msgstr ""
 
 #: includes/class-settings.php:310
-msgid "Opens the panel from the keyboard. \"mod\" is Command on a Mac and Ctrl everywhere else. Leave empty for no shortcut."
+msgid "Language"
 msgstr ""
 
-#: includes/class-settings.php:314
-msgid "Open on error"
+#: includes/class-settings.php:319
+msgid "The language the panel speaks. Auto follows the site language."
 msgstr ""
 
-#: includes/class-settings.php:318
-msgid "Open the panel by itself when the page throws an uncaught error"
-msgstr ""
-
-#: includes/class-settings.php:320
-msgid "Off by default: it shows the panel to whoever happens to be on the page, including customers."
-msgstr ""
-
-#: includes/class-settings.php:324
-msgid "Contact field"
+#: includes/class-settings.php:323
+msgid "Primary colour"
 msgstr ""
 
 #: includes/class-settings.php:327
-msgid "Ask the reporter how to reach them"
+msgid "Position"
 msgstr ""
 
-#: includes/class-settings.php:335
-msgid "Off by default. It adds one field under the message asking how the reporter can be reached, because \"the save button does nothing\" is worth a reply. Nothing checks what they type: a phone number or a name in your own chat is a good answer, and required only means the panel will not send an empty field."
+#: includes/class-settings.php:339
+msgid "Brand name"
 msgstr ""
 
-#: includes/class-settings.php:336
-msgid "The contact field is personal data you asked for."
+#: includes/class-settings.php:343
+msgid "Logo URL"
 msgstr ""
 
-#: includes/class-settings.php:336
-msgid "Store it like one: it is kept where the rest of the report is kept, it goes when you delete the report, and it is shown to everyone who can read reports. Asking for an address is also a promise to answer, and that promise is yours to make."
+#: includes/class-settings.php:347
+msgid "Trigger selector"
 msgstr ""
 
-#: includes/class-settings.php:337
-msgid "When the line looks like an email address, the notification email is sent with it as Reply-To, so replying answers the reporter."
-msgstr ""
-
-#: includes/class-settings.php:341
-msgid "Evidence"
-msgstr ""
-
-#: includes/class-settings.php:345
-msgid "Breadcrumbs: record clicks, navigations and form submits before the report"
-msgstr ""
-
-#: includes/class-settings.php:349
-msgid "Network log: record requests that failed or were slow. Never their bodies or headers"
+#: includes/class-settings.php:350
+msgid "A CSS selector for your own button. Leave empty for the floating button."
 msgstr ""
 
 #: includes/class-settings.php:354
+msgid "Keyboard shortcut"
+msgstr ""
+
+#: includes/class-settings.php:357
+msgid "Opens the panel from the keyboard. \"mod\" is Command on a Mac and Ctrl everywhere else. Leave empty for no shortcut."
+msgstr ""
+
+#: includes/class-settings.php:361
+msgid "Open on error"
+msgstr ""
+
+#: includes/class-settings.php:365
+msgid "Open the panel by itself when the page throws an uncaught error"
+msgstr ""
+
+#: includes/class-settings.php:367
+msgid "Off by default: it shows the panel to whoever happens to be on the page, including customers."
+msgstr ""
+
+#: includes/class-settings.php:371
+msgid "Contact field"
+msgstr ""
+
+#: includes/class-settings.php:374
+msgid "Ask the reporter how to reach them"
+msgstr ""
+
+#: includes/class-settings.php:382
+msgid "Off by default. It adds one field under the message asking how the reporter can be reached, because \"the save button does nothing\" is worth a reply. Nothing checks what they type: a phone number or a name in your own chat is a good answer, and required only means the panel will not send an empty field."
+msgstr ""
+
+#: includes/class-settings.php:383
+msgid "The contact field is personal data you asked for."
+msgstr ""
+
+#: includes/class-settings.php:383
+msgid "Store it like one: it is kept where the rest of the report is kept, it goes when you delete the report, and it is shown to everyone who can read reports. Asking for an address is also a promise to answer, and that promise is yours to make."
+msgstr ""
+
+#: includes/class-settings.php:384
+msgid "When the line looks like an email address, the notification email is sent with it as Reply-To, so replying answers the reporter."
+msgstr ""
+
+#: includes/class-settings.php:388
+msgid "Evidence"
+msgstr ""
+
+#: includes/class-settings.php:392
+msgid "Breadcrumbs: record clicks, navigations and form submits before the report"
+msgstr ""
+
+#: includes/class-settings.php:396
+msgid "Network log: record requests that failed or were slow. Never their bodies or headers"
+msgstr ""
+
+#: includes/class-settings.php:401
 msgid "Screenshots"
 msgstr ""
 
-#: includes/class-settings.php:358
+#: includes/class-settings.php:405
 msgid "Let the reporter attach a picture of the page"
 msgstr ""
 
-#: includes/class-settings.php:360
+#: includes/class-settings.php:407
 msgid "Off by default. Taking a picture needs a renderer, and a renderer is a second script of about 15 kB (6 kB over the wire) on every page the panel is on, so it is only loaded when this box is ticked. Until version 0.4.1 the plugin shipped no renderer at all and the panel never offered a picture."
 msgstr ""
 
-#: includes/class-settings.php:361
+#: includes/class-settings.php:408
 msgid "A picture of the page contains whatever was on the page."
 msgstr ""
 
-#: includes/class-settings.php:361
+#: includes/class-settings.php:408
 msgid "The name of another customer, a price, an order, a message that was open in a tab beside the bug. Reports are a private post type and the picture is served only to people who can read them, through a plugin route of its own rather than the media library — but everyone who can read a report sees it, and forwarding one forwards the picture. Ask for screenshots only if you would be comfortable reading them."
 msgstr ""
 
 #. translators: 1: the data-bugbottle-mask attribute, wrapped in <code>; 2: the data-bugbottle-block attribute, wrapped in <code>
-#: includes/class-settings.php:366
+#: includes/class-settings.php:413
 #, php-format
 msgid "What is typed into a field is replaced with bullets before the picture is taken. Mark anything else you do not want in it with %1$s to bullet its text, or %2$s to cover it entirely."
 msgstr ""
 
-#: includes/class-settings.php:372
+#: includes/class-settings.php:419
 msgid "The reporter sees the picture before it is sent, can untick it, and can mark it first: a rectangle, an arrow, and a blur that reads the region back out of the canvas so the original pixels leave with it."
 msgstr ""
 
-#: includes/class-settings.php:376
+#: includes/class-settings.php:423
 msgid "Offline queue"
 msgstr ""
 
-#: includes/class-settings.php:380
+#: includes/class-settings.php:427
 msgid "Keep a report the browser could not send and deliver it when the connection is back"
 msgstr ""
 
-#: includes/class-settings.php:382
+#: includes/class-settings.php:429
 msgid "Reports wait in the browser, for up to seven days."
 msgstr ""
 
-#: includes/class-settings.php:383
+#: includes/class-settings.php:430
 msgid "A queued report is signed as it is delivered, not as it is written, so a site with signing keys accepts one that waited out a long outage."
 msgstr ""
 
-#: includes/class-settings.php:387
+#: includes/class-settings.php:434
 msgid "Timings and storage snapshot"
 msgstr ""
 
-#: includes/class-settings.php:391
+#: includes/class-settings.php:438
 msgid "Record how the page performed, and which keys the browser had stored"
 msgstr ""
 
-#: includes/class-settings.php:393
+#: includes/class-settings.php:440
 msgid "Off by default. The timings are the ones a web vitals report shows: largest contentful paint, layout shift, interaction to next paint, time to first byte, the load events, long tasks and — in Chrome — the JavaScript heap."
 msgstr ""
 
-#: includes/class-settings.php:394
+#: includes/class-settings.php:441
 msgid "The storage snapshot lists the key names in localStorage and sessionStorage with the length of each value, and the names of the cookies. It never records a value, and never a cookie value at all. A key name can still say something — \"impersonating_user\" is a fact about the visit — so read the report screen before you forward one."
 msgstr ""
 
-#: includes/class-settings.php:398
+#: includes/class-settings.php:445
 msgid "Shake to report"
 msgstr ""
 
-#: includes/class-settings.php:402
+#: includes/class-settings.php:449
 msgid "Open the panel when the phone is shaken"
 msgstr ""
 
-#: includes/class-settings.php:404
+#: includes/class-settings.php:451
 msgid "Off by default. It is the gesture a phone has instead of a keyboard shortcut: three shakes inside a second, with a three-second pause afterwards so one gesture opens one panel."
 msgstr ""
 
 #. translators: %s: the JavaScript call a theme has to make, already wrapped in <code>
-#: includes/class-settings.php:409
+#: includes/class-settings.php:456
 #, php-format
 msgid "On iPhone and iPad, Safari only reports motion after the visitor has agreed to it, and it will only ask from a button the visitor pressed. This plugin never puts up that prompt for you. If you want the gesture there, call %s from a button of your own; everywhere else it works as soon as you tick this box."
 msgstr ""
 
-#: includes/class-settings.php:417
+#: includes/class-settings.php:464
 msgid "Scrubbing"
 msgstr ""
 
-#: includes/class-settings.php:421
+#: includes/class-settings.php:468
 msgid "Redact email addresses, tokens, card numbers and query values before the report is sent"
 msgstr ""
 
-#: includes/class-settings.php:426
+#: includes/class-settings.php:473
 msgid "Signing key(s)"
 msgstr ""
 
-#: includes/class-settings.php:429
+#: includes/class-settings.php:476
 msgid "One key per line. A report must then arrive signed with any one of them, and a report signed with a key that is not here is refused. Several lines is how a key is rotated: add the new one, wait for cached pages carrying the old one to expire, then delete the old one. Empty means no signature is asked for."
 msgstr ""
 
-#: includes/class-settings.php:430
+#: includes/class-settings.php:477
 msgid "A key that is sent to the browser is public."
 msgstr ""
 
-#: includes/class-settings.php:430
+#: includes/class-settings.php:477
 msgid "It is in the page source, so anyone who wants it has it. Signing raises the cost of sending junk to the endpoint from a script that has not read your page — it is spam deterrence beside the rate limit, and it is not authentication. Do not treat it as securing the endpoint."
 msgstr ""
 
-#: includes/class-settings.php:431
+#: includes/class-settings.php:478
 msgid "The bundled panel signs what it sends, so filling this in is all there is to it. A report sent by anything else — your own form, a script — has to sign the same way."
 msgstr ""
 
-#: includes/class-settings.php:435
+#: includes/class-settings.php:482
 msgid "Email recipient"
 msgstr ""
 
-#: includes/class-settings.php:438
+#: includes/class-settings.php:485
 msgid "Leave empty to only store reports in wp-admin."
 msgstr ""
 
-#: includes/class-settings.php:442
+#: includes/class-settings.php:489
 msgid "Email on submit"
 msgstr ""
 
-#: includes/class-settings.php:446
+#: includes/class-settings.php:493
 msgid "Send the email as soon as a report arrives"
 msgstr ""
 
-#: includes/class-settings.php:459
+#: includes/class-settings.php:520
 msgid "Auto (site language)"
 msgstr ""
 
-#: includes/class-settings.php:460
+#: includes/class-settings.php:521
 msgid "Danish"
 msgstr ""
 
-#: includes/class-settings.php:461
+#: includes/class-settings.php:522
 msgid "English"
 msgstr ""
 
-#: includes/class-settings.php:462
+#: includes/class-settings.php:523
 msgid "Swedish"
 msgstr ""
 
-#: includes/class-settings.php:463
+#: includes/class-settings.php:524
 msgid "Norwegian"
 msgstr ""
 
-#: includes/class-settings.php:464
+#: includes/class-settings.php:525
 msgid "German"
 msgstr ""
 
-#: includes/class-settings.php:465
+#: includes/class-settings.php:526
 msgid "Dutch"
 msgstr ""
 
-#: includes/class-settings.php:466
+#: includes/class-settings.php:527
 msgid "French"
 msgstr ""
 
-#: includes/class-settings.php:467
+#: includes/class-settings.php:528
 msgid "Spanish"
 msgstr ""
 
-#: includes/class-settings.php:474
+#: includes/class-settings.php:535
 msgid "Do not ask"
 msgstr ""
 
-#: includes/class-settings.php:475
+#: includes/class-settings.php:536
 msgid "Ask, but let them send without it"
 msgstr ""
 
-#: includes/class-settings.php:476
+#: includes/class-settings.php:537
 msgid "Ask, and refuse to send without it"
 msgstr ""
 
-#: includes/class-settings.php:483
+#: includes/class-settings.php:544
 msgid "Bottom right"
 msgstr ""
 
-#: includes/class-settings.php:484
+#: includes/class-settings.php:545
 msgid "Bottom left"
 msgstr ""
 
-#: includes/class-settings.php:485
+#: includes/class-settings.php:546
 msgid "Top right"
 msgstr ""
 
-#: includes/class-settings.php:486
+#: includes/class-settings.php:547
 msgid "Top left"
 msgstr ""
 

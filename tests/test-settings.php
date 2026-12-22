@@ -161,5 +161,17 @@ check(
 	(string) Settings::sanitize( array( 'shortcut' => ' MOD+Shift+B ' ) )['shortcut']
 );
 
+// No role chosen means every logged-in user, which is what the plugin did before
+// the setting existed. So a list must never become empty by accident: a role the
+// site does not have right now is kept.
+check( 'no roles chosen by default', array(), Settings::defaults()['roles'] );
+check( 'a missing role list means no roles chosen', array(), Settings::sanitize( array() )['roles'] );
+check( 'a role list that is not a list means no roles chosen', array(), Settings::sanitize( array( 'roles' => 'administrator' ) )['roles'] );
+check(
+	'roles survive, unknown ones too, without blanks, duplicates or nested values',
+	array( 'administrator', 'shop_manager' ),
+	Settings::sanitize( array( 'roles' => array( 'administrator', '', ' shop_manager ', 'administrator', array( 'editor' ), 7 ) ) )['roles']
+);
+
 echo "\n$total checks, $failures failed\n";
 exit( $failures > 0 ? 1 : 0 );

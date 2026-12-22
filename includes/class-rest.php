@@ -5,10 +5,11 @@
  *
  * `POST /bugbottle/v1/report` takes anything a browser cares to send. A
  * logged-in reporter is identified by the ordinary cookie plus `X-WP-Nonce`,
- * which WordPress checks before this code runs. An anonymous reporter is only
- * accepted when the site says so, and then no more than ten times an hour from
- * one address — enough for a real person filing several reports in a sitting,
- * not enough to be worth scripting. When a signing key is configured, the
+ * which WordPress checks before this code runs, and may send ten reports in ten
+ * minutes. An anonymous reporter is only accepted when the site says so, and
+ * then no more than ten times an hour from one address — enough for a real
+ * person filing several reports in a sitting, not enough to be worth
+ * scripting. When a signing key is configured, the
  * request also has to carry `X-Bugbottle-Signature` over its raw body; see
  * `class-signature.php` for why that is spam deterrence and not authentication.
  *
@@ -46,6 +47,15 @@ final class Rest {
 
 	private const RATE_WINDOW = HOUR_IN_SECONDS;
 
+	/**
+	 * Reports per logged-in user per window. Keep it above the five reports the
+	 * library's offline queue holds: the queue delivers them in one go and
+	 * discards a report that is answered with a 4xx.
+	 */
+	private const USER_RATE_LIMIT = 10;
+
+	private const USER_RATE_WINDOW = 10 * MINUTE_IN_SECONDS;
+
 	public static function register_routes(): void {
 		register_rest_route(
 			self::NAMESPACE,
@@ -77,16 +87,20 @@ final class Rest {
 
 	/**
 	 * A logged-in user with a valid nonce, or an anonymous visitor when the
-	 * site allows it and has not used up its allowance.
+	 * site allows it.
 	 *
 	 * WordPress has already rejected a cookie with a bad nonce by this point
 	 * (`rest_cookie_check_errors`), so "logged in" here means "logged in and
 	 * the nonce checked out".
 	 *
+	 * The rate limit is not spent here: WordPress calls a permission callback a
+	 * second time to work out the `Allow` header, so anything counted here is
+	 * counted twice. `receive_report()` does it.
+	 *
 	 * @return true|\WP_Error
 	 */
 	public static function may_report( \WP_REST_Request $request ) {
-		// Before anything else, and before the rate limit is spent: a request
+		// Before anything else, and before any rate limit is spent: a request
 		// that cannot produce a valid signature should not be able to use up
 		// somebody else's allowance by trying. On a site with no signing key
 		// configured this returns true without looking at the request.
@@ -105,31 +119,61 @@ final class Rest {
 				array( 'status' => rest_authorization_required_code() )
 			);
 		}
-		if ( ! self::within_rate_limit() ) {
-			return new \WP_Error(
-				'bugbottle_rate_limited',
-				__( 'Too many reports from this address. Try again later.', 'bugbottle' ),
-				array( 'status' => 429 )
-			);
-		}
 		return true;
 	}
 
 	/**
-	 * Counts anonymous submissions per address in a transient. A transient is
-	 * the right amount of machinery here: it expires by itself, it survives a
-	 * page load, and losing it to a cache flush costs nothing worse than a few
-	 * extra reports.
+	 * Spends one report of the caller's allowance: per user when logged in, per
+	 * address when not. The count lives in a transient, which is the right
+	 * amount of machinery here: it expires by itself, it survives a page load,
+	 * and losing it to a cache flush costs nothing worse than a few extra
+	 * reports.
+	 *
+	 * @return int Zero when the report is within the limit, otherwise the number
+	 *             of seconds until the next one will be accepted.
 	 */
-	private static function within_rate_limit(): bool {
-		$key   = 'bugbottle_rl_' . md5( self::client_ip() );
-		$count = get_transient( $key );
-		$count = is_numeric( $count ) ? (int) $count : 0;
-		if ( $count >= self::RATE_LIMIT ) {
-			return false;
+	private static function spend_allowance(): int {
+		$user_id = get_current_user_id();
+
+		/**
+		 * Filters how many reports one reporter may send per window.
+		 *
+		 * @param int $limit   Number of reports. Zero or less means no limit.
+		 * @param int $user_id The reporter, or 0 for a visitor who is not logged in.
+		 */
+		$limit = (int) apply_filters( 'bugbottle_rate_limit', $user_id > 0 ? self::USER_RATE_LIMIT : self::RATE_LIMIT, $user_id );
+		if ( $limit <= 0 ) {
+			return 0;
 		}
-		set_transient( $key, $count + 1, self::RATE_WINDOW );
-		return true;
+
+		/**
+		 * Filters the length of the rate limit window.
+		 *
+		 * @param int $window  Length in seconds.
+		 * @param int $user_id The reporter, or 0 for a visitor who is not logged in.
+		 */
+		$window = max( 1, (int) apply_filters( 'bugbottle_rate_window', $user_id > 0 ? self::USER_RATE_WINDOW : self::RATE_WINDOW, $user_id ) );
+
+		$key   = 'bugbottle_rl_' . ( $user_id > 0 ? 'user_' . $user_id : md5( self::client_ip() ) );
+		$now   = time();
+		$spent = get_transient( $key );
+		// The reset time is stored beside the count so a refusal can say when to
+		// come back. Anything else, such as the bare count versions up to 1.0.0
+		// stored, starts a new window.
+		if ( ! is_array( $spent ) || ! isset( $spent['count'], $spent['reset'] ) || $spent['reset'] <= $now ) {
+			$spent = array(
+				'count' => 0,
+				'reset' => $now + $window,
+			);
+		}
+
+		$remaining = (int) $spent['reset'] - $now;
+		if ( $spent['count'] >= $limit ) {
+			return $remaining;
+		}
+		++$spent['count'];
+		set_transient( $key, $spent, $remaining );
+		return 0;
 	}
 
 	/**
@@ -148,6 +192,22 @@ final class Rest {
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public static function receive_report( \WP_REST_Request $request ) {
+		// First, so that reports the validator refuses are counted too.
+		$retry_after = self::spend_allowance();
+		if ( $retry_after > 0 ) {
+			$response = rest_convert_error_to_response(
+				new \WP_Error(
+					'bugbottle_rate_limited',
+					is_user_logged_in()
+						? __( 'You have sent too many reports. Try again later.', 'bugbottle' )
+						: __( 'Too many reports from this address. Try again later.', 'bugbottle' ),
+					array( 'status' => 429 )
+				)
+			);
+			$response->header( 'Retry-After', (string) $retry_after );
+			return $response;
+		}
+
 		$body = $request->get_json_params();
 		if ( ! is_array( $body ) ) {
 			$body = $request->get_body_params();

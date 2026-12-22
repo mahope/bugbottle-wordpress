@@ -6,6 +6,40 @@ repository directly; keep the two in step.
 
 ## Unreleased
 
+### Added
+
+- **Logged-in reports are rate-limited**, ten in ten minutes per user (#10).
+  Any subscriber could send as many as they liked, each with a picture of up to
+  2 MB. The filters `bugbottle_rate_limit` and `bugbottle_rate_window` change
+  the number and the window, and cover anonymous reports too.
+- **A Roles setting** chooses which logged-in users see the panel (#10). None
+  chosen, the default, is all of them, as before. Nobody else loads the
+  scripts: with screenshots on that is 81,495 bytes, 31,012 gzipped, that a
+  subscriber no longer downloads on a site where only administrators report.
+- `tests/test-rest-access.php` covers the nonce, the roles, `defer` and the
+  rate limits against a real WordPress.
+
+### Changed
+
+- **The scripts load with `defer`** (#10). WordPress drops it from a script
+  with an inline script after it, so the mount code moved from the page into
+  `assets/mount.js`, and only the settings are printed inline, as
+  `window.bugbottleConfig`. A theme with an inline script that uses
+  `window.bugbottle` while the page loads has to wait for `DOMContentLoaded`.
+- A report over a rate limit is answered with a `Retry-After` header beside
+  the 429.
+
+### Fixed
+
+- **Anonymous reports from a cached page failed with a 403** (#10). The page
+  carried a nonce, and WordPress refuses an expired one even from somebody who
+  needs none. Only logged-in users get a nonce now. Pages cached before the
+  update still carry one, so clear the page cache.
+- An anonymous address got five reports an hour, not ten. WordPress calls the
+  permission callback again to build the `Allow` header, and the count was kept
+  there. It is kept in the route's callback now, and the hour runs from the
+  first report rather than the latest.
+
 ## 1.0.0 — 2026-09-08
 
 The library reached **1.0.0** today, and this plugin goes with it. From here

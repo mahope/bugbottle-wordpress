@@ -55,6 +55,7 @@ final class Settings {
 			'enabled'          => true,
 			'logged_in_only'   => false,
 			'allow_anonymous'  => false,
+			'roles'            => array(),
 			'locale'           => 'auto',
 			'primary_color'    => '#2563eb',
 			'position'         => 'bottom-right',
@@ -100,6 +101,16 @@ final class Settings {
 	public static function string( string $key ): string {
 		$value = self::get( $key );
 		return is_string( $value ) ? $value : '';
+	}
+
+	/**
+	 * The roles that see the panel. Empty means every logged-in user.
+	 *
+	 * @return string[]
+	 */
+	public static function roles(): array {
+		$roles = self::get( 'roles' );
+		return is_array( $roles ) ? array_values( array_filter( $roles, 'is_string' ) ) : array();
 	}
 
 	/**
@@ -155,6 +166,8 @@ final class Settings {
 			$out[ $flag ] = ! empty( $input[ $flag ] );
 		}
 
+		$out['roles'] = self::sanitize_roles( $input['roles'] ?? null );
+
 		$locale = isset( $input['locale'] ) ? (string) $input['locale'] : 'auto';
 		$out['locale'] = in_array( $locale, self::LOCALES, true ) ? $locale : 'auto';
 
@@ -178,6 +191,25 @@ final class Settings {
 		$out['email_recipient'] = is_email( $recipient ) ? sanitize_email( $recipient ) : '';
 
 		return $out;
+	}
+
+	/**
+	 * Role names, cleaned but not checked against the roles the site has. A role
+	 * whose plugin is switched off for a while has to survive a save: dropping
+	 * the last chosen role would leave an empty list, and that means everybody.
+	 *
+	 * @param mixed $raw Raw $_POST value.
+	 * @return string[]
+	 */
+	private static function sanitize_roles( $raw ): array {
+		$roles = array();
+		foreach ( is_array( $raw ) ? $raw : array() as $role ) {
+			$role = is_string( $role ) ? sanitize_text_field( $role ) : '';
+			if ( '' !== $role && ! in_array( $role, $roles, true ) ) {
+				$roles[] = $role;
+			}
+		}
+		return $roles;
 	}
 
 	/**
@@ -257,6 +289,21 @@ final class Settings {
 								<input type="checkbox" name="bugbottle_settings[allow_anonymous]" value="1" <?php checked( $s['allow_anonymous'] ); ?>>
 								<?php esc_html_e( 'Accept reports from visitors who are not logged in (rate-limited to 10 per hour per IP address)', 'bugbottle' ); ?>
 							</label>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Roles', 'bugbottle' ); ?></th>
+						<td>
+							<fieldset>
+								<legend class="screen-reader-text"><?php esc_html_e( 'Roles that see the panel', 'bugbottle' ); ?></legend>
+								<?php foreach ( self::role_choices() as $role => $label ) : ?>
+									<label>
+										<input type="checkbox" name="bugbottle_settings[roles][]" value="<?php echo esc_attr( (string) $role ); ?>" <?php checked( in_array( (string) $role, self::roles(), true ) ); ?>>
+										<?php echo esc_html( $label ); ?>
+									</label><br>
+								<?php endforeach; ?>
+							</fieldset>
+							<p class="description"><?php esc_html_e( 'Which logged-in users see the panel. Leave every box empty to show it to all of them. The scripts are only loaded for people who see the panel. Visitors who are not logged in are covered by the settings above.', 'bugbottle' ); ?></p>
 						</td>
 					</tr>
 					<tr>
@@ -452,6 +499,20 @@ final class Settings {
 			</form>
 		</div>
 		<?php
+	}
+
+	/**
+	 * The site's roles, plus any chosen role the site no longer has, so saving
+	 * the screen does not silently untick it.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function role_choices(): array {
+		$choices = array_map( 'translate_user_role', wp_roles()->get_names() );
+		foreach ( self::roles() as $role ) {
+			$choices[ $role ] ??= $role;
+		}
+		return $choices;
 	}
 
 	private static function locale_label( string $code ): string {

@@ -8,6 +8,14 @@ repository directly; keep the two in step.
 
 ### Added
 
+- **A "Send test mail" button** beside the email recipient (#12). It sends to
+  the saved address and stores no report.
+- **A notice when a mail fails** (#12), with the reason from `wp_mail_failed`,
+  on the dashboard and the plugin's own screens. The return value of `wp_mail`
+  was ignored, so a broken mail setup looked like a site without bugs. The
+  notice goes away when a mail is sent or the settings change.
+- `tests/test-mail-delivery.php` covers the real `wp_mail`, a failure and the
+  button, without sending anything.
 - **Reports can be deleted** (#11), with a row action and a bulk action. The
   post, its meta and its PNG go together. A report whose file the server will
   not let go of is kept, and the screen says so. A report deleted some other
@@ -39,6 +47,13 @@ repository directly; keep the two in step.
 
 ### Changed
 
+- **The notification is an HTML mail** (#12) in the layout the library's mail
+  sinks use, with dark mode, the message as the preview text and a button that
+  opens the report. The Markdown it used to be is now its plain-text part.
+- **The notification is sent after the reporter has been answered** (#12): on
+  `shutdown` with PHP-FPM or LiteSpeed, otherwise as a single cron event. With a
+  mail server that takes four seconds, a report took 4.2 seconds to send and now
+  takes about one.
 - **An invalid setting is refused with a message** (#11), one per field, and
   keeps its old value. A colour went back to the default and an email address
   was emptied, both silently. A logo URL has to start with `https://`,
@@ -58,6 +73,7 @@ repository directly; keep the two in step.
 
 ### Fixed
 
+- A site name with an ampersand no longer reads `&amp;` in the mail (#12).
 - Saving the settings showed no notice at all (#11).
 - **Anonymous reports from a cached page failed with a 403** (#10). The page
   carried a nonce, and WordPress refuses an expired one even from somebody who

@@ -116,6 +116,9 @@ $GLOBALS['phpmailer'] = new BB_Mailer( true );
 add_filter( 'wp_mail_from', static fn(): string => 'wordpress@example.test' );
 add_filter( 'pre_http_request', static fn(): array => array( 'response' => array( 'code' => 200 ) ) );
 
+// Another test file may just have used the allowance up.
+add_filter( 'bugbottle_rate_limit', '__return_zero' );
+
 // A report over the route: answered first, mailed by the event.
 $request = new WP_REST_Request( 'POST', '/bugbottle/v1/report' );
 $request->set_header( 'Content-Type', 'application/json' );

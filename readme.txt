@@ -163,7 +163,11 @@ On iPhone and iPad, Safari reports no motion until the visitor has agreed to it,
 
 = Where do the emails come from? =
 
-`wp_mail`, so whatever SMTP plugin the site already has handles delivery. The body is the report rendered as Markdown, ready to paste into an issue, with a link to the report in wp-admin. It never links the screenshot itself: that route wants an administrator's session, so a link to it in an inbox would only answer 401.
+`wp_mail`, so whatever SMTP plugin the site already has handles delivery. The mail has a button that opens the report in wp-admin, and its plain-text part is the report as Markdown, ready to paste into an issue. It never links the screenshot itself: that route wants an administrator's session, so a link to it in an inbox would only answer 401.
+
+= I get no emails. What do I do? =
+
+Press **Send test mail** under **Bug reports -> Settings**. If WordPress cannot send it, a notice shows the reason. If it can and nothing arrives, look in the spam folder; an SMTP plugin usually fixes that. If the test mail arrives but reports do not, check that "Email on submit" is ticked, and that WP-Cron runs: on servers without PHP-FPM or LiteSpeed it sends the mail.
 
 = Can I use my own button instead of the floating one? =
 
@@ -183,6 +187,11 @@ No. Composer is used only to run PHPStan while developing; the shipped plugin is
 == Changelog ==
 
 = Unreleased =
+* **The notification is an HTML mail** with a button that opens the report, readable in light and dark mode. The Markdown it used to be is now its plain-text part.
+* **A "Send test mail" button** on the settings screen.
+* **A mail that fails shows a notice** with the reason, on the dashboard and on the plugin's screens. It used to fail without a word.
+* The notification is sent after the reporter has been answered, so a slow mail server no longer slows them down. On servers without PHP-FPM or LiteSpeed, WP-Cron sends it.
+* Fixed: a site name with an ampersand read `&amp;` in the mail.
 * **Reports can be deleted**, one at a time or several with a bulk action. The screenshot file goes with the report. Until now the readme said that contact details disappear with the report, but wp-admin had no way to delete one.
 * **Export and Erase Personal Data** under Tools find reports by the reporter's email address.
 * **Deleting the plugin now removes what it stored**: the settings, all reports and the screenshot folder. Deactivating and updating remove nothing.

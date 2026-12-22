@@ -39,13 +39,13 @@ msgid "All reports"
 msgstr "Alle rapporter"
 
 #: includes/class-admin.php:52
-#: includes/class-settings.php:378
+#: includes/class-settings.php:383
 msgid "Bugbottle settings"
 msgstr "Bugbottle-indstillinger"
 
 #: includes/class-admin.php:53
 #: includes/class-admin.php:94
-#: includes/class-admin.php:693
+#: includes/class-admin.php:755
 msgid "Settings"
 msgstr "Indstillinger"
 
@@ -93,24 +93,24 @@ msgstr "Markdown, klar til at sætte ind i et issue."
 msgid "You do not have permission to change a report."
 msgstr "Du har ikke adgang til at ændre en rapport."
 
-#: includes/class-admin.php:706
+#: includes/class-admin.php:768
 msgid "Bug"
 msgstr "Fejl"
 
-#: includes/class-admin.php:708
+#: includes/class-admin.php:770
 msgid "Idea"
 msgstr "Idé"
 
-#: includes/class-admin.php:710
+#: includes/class-admin.php:772
 msgid "Feedback"
 msgstr "Andet"
 
-#: includes/class-email.php:100
+#: includes/class-email.php:265
 msgid "Not logged in"
 msgstr "Ikke logget ind"
 
 #. translators: %d: user id
-#: includes/class-email.php:105
+#: includes/class-email.php:270
 #, php-format
 msgid "User %d"
 msgstr "Bruger %d"
@@ -149,12 +149,12 @@ msgid "All"
 msgstr "Alle"
 
 #: includes/class-reports-list-table.php:117
-#: includes/class-reports-list-table.php:201
+#: includes/class-reports-list-table.php:202
 msgid "Open"
 msgstr "Åben"
 
 #: includes/class-reports-list-table.php:118
-#: includes/class-reports-list-table.php:200
+#: includes/class-reports-list-table.php:201
 msgid "Done"
 msgstr "Færdig"
 
@@ -182,131 +182,131 @@ msgstr "Rapporten kunne ikke gemmes."
 msgid "That report has no screenshot."
 msgstr "Rapporten har intet skærmbillede."
 
-#: includes/class-settings.php:373
+#: includes/class-settings.php:378
 msgid "You do not have permission to change these settings."
 msgstr "Du har ikke adgang til at ændre disse indstillinger."
 
-#: includes/class-settings.php:384
+#: includes/class-settings.php:397
 msgid "Panel"
 msgstr "Panel"
 
-#: includes/class-settings.php:388
+#: includes/class-settings.php:401
 msgid "Show the report panel on the front end"
 msgstr "Vis rapportpanelet på hjemmesiden"
 
-#: includes/class-settings.php:392
+#: includes/class-settings.php:405
 msgid "Only for logged-in users"
 msgstr "Kun for brugere der er logget ind"
 
-#: includes/class-settings.php:396
+#: includes/class-settings.php:409
 msgid "Accept reports from visitors who are not logged in (rate-limited to 10 per hour per IP address)"
 msgstr "Tag imod rapporter fra besøgende der ikke er logget ind (højst 10 i timen pr. IP-adresse)"
 
-#: includes/class-settings.php:416
+#: includes/class-settings.php:429
 msgid "Language"
 msgstr "Sprog"
 
-#: includes/class-settings.php:425
+#: includes/class-settings.php:438
 msgid "The language the panel speaks. Auto follows the site language."
 msgstr "Det sprog panelet taler. Auto følger sidens sprog."
 
-#: includes/class-settings.php:429
+#: includes/class-settings.php:442
 msgid "Primary colour"
 msgstr "Primærfarve"
 
-#: includes/class-settings.php:433
+#: includes/class-settings.php:446
 msgid "Position"
 msgstr "Placering"
 
-#: includes/class-settings.php:445
+#: includes/class-settings.php:458
 msgid "Brand name"
 msgstr "Firmanavn"
 
-#: includes/class-settings.php:449
+#: includes/class-settings.php:462
 msgid "Logo URL"
 msgstr "Adresse på logo"
 
-#: includes/class-settings.php:453
+#: includes/class-settings.php:466
 msgid "Trigger selector"
 msgstr "Selector til din egen knap"
 
-#: includes/class-settings.php:456
+#: includes/class-settings.php:469
 msgid "A CSS selector for your own button. Leave empty for the floating button."
 msgstr "En CSS-selector til din egen knap. Lad feltet stå tomt for at bruge den svævende knap."
 
-#: includes/class-settings.php:570
+#: includes/class-settings.php:583
 msgid "Scrubbing"
 msgstr "Rensning"
 
-#: includes/class-settings.php:574
+#: includes/class-settings.php:587
 msgid "Redact email addresses, tokens, card numbers and query values before the report is sent"
 msgstr "Sløre e-mailadresser, tokens, kortnumre og værdier i adresselinjen før rapporten sendes"
 
-#: includes/class-settings.php:588
+#: includes/class-settings.php:601
 msgid "Email recipient"
 msgstr "Modtager af e-mail"
 
-#: includes/class-settings.php:591
+#: includes/class-settings.php:604
 msgid "Leave empty to only store reports in wp-admin."
 msgstr "Lad feltet stå tomt for kun at gemme rapporter i wp-admin."
 
-#: includes/class-settings.php:595
+#: includes/class-settings.php:610
 msgid "Email on submit"
 msgstr "Send e-mail med det samme"
 
-#: includes/class-settings.php:599
+#: includes/class-settings.php:614
 msgid "Send the email as soon as a report arrives"
 msgstr "Send e-mailen så snart en rapport kommer ind"
 
-#: includes/class-settings.php:626
+#: includes/class-settings.php:646
 msgid "Auto (site language)"
 msgstr "Auto (sidens sprog)"
 
-#: includes/class-settings.php:627
+#: includes/class-settings.php:647
 msgid "Danish"
 msgstr "Dansk"
 
-#: includes/class-settings.php:628
+#: includes/class-settings.php:648
 msgid "English"
 msgstr "Engelsk"
 
-#: includes/class-settings.php:629
+#: includes/class-settings.php:649
 msgid "Swedish"
 msgstr "Svensk"
 
-#: includes/class-settings.php:630
+#: includes/class-settings.php:650
 msgid "Norwegian"
 msgstr "Norsk"
 
-#: includes/class-settings.php:631
+#: includes/class-settings.php:651
 msgid "German"
 msgstr "Tysk"
 
-#: includes/class-settings.php:632
+#: includes/class-settings.php:652
 msgid "Dutch"
 msgstr "Hollandsk"
 
-#: includes/class-settings.php:633
+#: includes/class-settings.php:653
 msgid "French"
 msgstr "Fransk"
 
-#: includes/class-settings.php:634
+#: includes/class-settings.php:654
 msgid "Spanish"
 msgstr "Spansk"
 
-#: includes/class-settings.php:650
+#: includes/class-settings.php:670
 msgid "Bottom right"
 msgstr "Nederst til højre"
 
-#: includes/class-settings.php:651
+#: includes/class-settings.php:671
 msgid "Bottom left"
 msgstr "Nederst til venstre"
 
-#: includes/class-settings.php:652
+#: includes/class-settings.php:672
 msgid "Top right"
 msgstr "Øverst til højre"
 
-#: includes/class-settings.php:653
+#: includes/class-settings.php:673
 msgid "Top left"
 msgstr "Øverst til venstre"
 
@@ -366,63 +366,63 @@ msgstr "ms"
 msgid "Failed"
 msgstr "Fejlede"
 
-#: includes/class-settings.php:460
+#: includes/class-settings.php:473
 msgid "Keyboard shortcut"
 msgstr "Tastaturgenvej"
 
-#: includes/class-settings.php:463
+#: includes/class-settings.php:476
 msgid "Opens the panel from the keyboard. \"mod\" is Command on a Mac and Ctrl everywhere else. Leave empty for no shortcut."
 msgstr "Åbner panelet fra tastaturet. \"mod\" er Command på en Mac og Ctrl alle andre steder. Lad feltet stå tomt for ingen genvej."
 
-#: includes/class-settings.php:467
+#: includes/class-settings.php:480
 msgid "Open on error"
 msgstr "Åbn ved fejl"
 
-#: includes/class-settings.php:471
+#: includes/class-settings.php:484
 msgid "Open the panel by itself when the page throws an uncaught error"
 msgstr "Åbn panelet af sig selv, når siden kaster en ufanget fejl"
 
-#: includes/class-settings.php:473
+#: includes/class-settings.php:486
 msgid "Off by default: it shows the panel to whoever happens to be on the page, including customers."
 msgstr "Slået fra som standard: det viser panelet til enhver, der tilfældigvis er på siden, kunder inklusive."
 
-#: includes/class-settings.php:494
+#: includes/class-settings.php:507
 msgid "Evidence"
 msgstr "Beviser"
 
-#: includes/class-settings.php:498
+#: includes/class-settings.php:511
 msgid "Breadcrumbs: record clicks, navigations and form submits before the report"
 msgstr "Brødkrummer: registrér klik, navigationer og formularindsendelser før rapporten"
 
-#: includes/class-settings.php:502
+#: includes/class-settings.php:515
 msgid "Network log: record requests that failed or were slow. Never their bodies or headers"
 msgstr "Netværkslog: registrér forespørgsler der fejlede eller var langsomme. Aldrig deres indhold eller headere"
 
-#: includes/class-settings.php:529
+#: includes/class-settings.php:542
 msgid "Offline queue"
 msgstr "Offline-kø"
 
-#: includes/class-settings.php:533
+#: includes/class-settings.php:546
 msgid "Keep a report the browser could not send and deliver it when the connection is back"
 msgstr "Gem en rapport, som browseren ikke kunne sende, og aflevér den når forbindelsen er tilbage"
 
-#: includes/class-settings.php:535
+#: includes/class-settings.php:548
 msgid "Reports wait in the browser, for up to seven days."
 msgstr "Rapporter venter i browseren i op til syv dage."
 
-#: includes/class-settings.php:579
+#: includes/class-settings.php:592
 msgid "Signing key(s)"
 msgstr "Signeringsnøgle(r)"
 
-#: includes/class-settings.php:582
+#: includes/class-settings.php:595
 msgid "One key per line. A report must then arrive signed with any one of them, and a report signed with a key that is not here is refused. Several lines is how a key is rotated: add the new one, wait for cached pages carrying the old one to expire, then delete the old one. Empty means no signature is asked for."
 msgstr "Én nøgle pr. linje. En rapport skal så ankomme signeret med en af dem, og en rapport signeret med en nøgle, der ikke står her, bliver afvist. Flere linjer er måden, en nøgle udskiftes på: tilføj den nye, vent på at cachede sider med den gamle udløber, og slet så den gamle. Tom betyder, at der ikke bliver bedt om en signatur."
 
-#: includes/class-settings.php:583
+#: includes/class-settings.php:596
 msgid "A key that is sent to the browser is public."
 msgstr "En nøgle, der sendes til browseren, er offentlig."
 
-#: includes/class-settings.php:583
+#: includes/class-settings.php:596
 msgid "It is in the page source, so anyone who wants it has it. Signing raises the cost of sending junk to the endpoint from a script that has not read your page — it is spam deterrence beside the rate limit, and it is not authentication. Do not treat it as securing the endpoint."
 msgstr "Den står i sidens kildekode, så enhver, der vil have den, har den. Signering gør det dyrere at sende skrald til endpointet fra et script, der ikke har læst din side — det er spamafskrækkelse ved siden af hastighedsgrænsen, og det er ikke autentificering. Behandl det ikke som noget, der sikrer endpointet."
 
@@ -515,46 +515,46 @@ msgid "Key names and how long their values were, and the names of the cookies. N
 msgstr "Nøglenavne og hvor lange deres værdier var, samt navnene på cookies. Aldrig en værdi, og aldrig en cookieværdi overhovedet — medmindre sitet har tilladt en nøgle, og så står værdien nedenfor, fordi nogen har bedt om den."
 
 #. translators: 1: site name, 2: report title
-#: includes/class-email.php:77
+#: includes/class-email.php:180
 #, php-format
 msgid "[%1$s] %2$s"
 msgstr ""
 
-#: includes/class-settings.php:540
+#: includes/class-settings.php:553
 msgid "Timings and storage snapshot"
 msgstr "Tider og øjebliksbillede af lageret"
 
-#: includes/class-settings.php:544
+#: includes/class-settings.php:557
 msgid "Record how the page performed, and which keys the browser had stored"
 msgstr "Registrér hvordan siden præsterede, og hvilke nøgler browseren havde gemt"
 
-#: includes/class-settings.php:546
+#: includes/class-settings.php:559
 msgid "Off by default. The timings are the ones a web vitals report shows: largest contentful paint, layout shift, interaction to next paint, time to first byte, the load events, long tasks and — in Chrome — the JavaScript heap."
 msgstr "Slået fra som standard. Tiderne er dem, en web vitals-rapport viser: største indholdsvisning, layoutforskydning, interaktion til næste optegning, tid til første byte, indlæsningshændelserne, lange opgaver og — i Chrome — JavaScript-heapen."
 
-#: includes/class-settings.php:547
+#: includes/class-settings.php:560
 msgid "The storage snapshot lists the key names in localStorage and sessionStorage with the length of each value, and the names of the cookies. It never records a value, and never a cookie value at all. A key name can still say something — \"impersonating_user\" is a fact about the visit — so read the report screen before you forward one."
 msgstr "Øjebliksbilledet af lageret viser nøglenavnene i localStorage og sessionStorage med længden af hver værdi, samt navnene på cookies. Det registrerer aldrig en værdi, og aldrig en cookieværdi overhovedet. Et nøglenavn kan stadig sige noget — \"impersonating_user\" er en oplysning om besøget — så læs rapportskærmen, før du sender en videre."
 
-#: includes/class-settings.php:551
+#: includes/class-settings.php:564
 msgid "Shake to report"
 msgstr "Ryst for at rapportere"
 
-#: includes/class-settings.php:555
+#: includes/class-settings.php:568
 msgid "Open the panel when the phone is shaken"
 msgstr "Åbn panelet når telefonen rystes"
 
-#: includes/class-settings.php:557
+#: includes/class-settings.php:570
 msgid "Off by default. It is the gesture a phone has instead of a keyboard shortcut: three shakes inside a second, with a three-second pause afterwards so one gesture opens one panel."
 msgstr "Slået fra som standard. Det er den gestus, en telefon har i stedet for en tastaturgenvej: tre ryk inden for ét sekund og derefter tre sekunders pause, så én gestus åbner ét panel."
 
 #. translators: %s: the JavaScript call a theme has to make, already wrapped in <code>
-#: includes/class-settings.php:562
+#: includes/class-settings.php:575
 #, php-format
 msgid "On iPhone and iPad, Safari only reports motion after the visitor has agreed to it, and it will only ask from a button the visitor pressed. This plugin never puts up that prompt for you. If you want the gesture there, call %s from a button of your own; everywhere else it works as soon as you tick this box."
 msgstr "På iPhone og iPad rapporterer Safari først bevægelse, når den besøgende har sagt ja, og den spørger kun fra en knap, den besøgende har trykket på. Dette plugin viser aldrig den dialog for dig. Vil du have gestussen der, så kald %s fra din egen knap; alle andre steder virker den, så snart du sætter dette flueben."
 
-#: includes/class-settings.php:584
+#: includes/class-settings.php:597
 msgid "The bundled panel signs what it sends, so filling this in is all there is to it. A report sent by anything else — your own form, a script — has to sign the same way."
 msgstr "Det medfølgende panel signerer det, det sender, så det er alt, der skal til at udfylde feltet her. En rapport sendt af noget andet — din egen formular, et script — skal signere på samme måde."
 
@@ -564,33 +564,33 @@ msgstr "Det medfølgende panel signerer det, det sender, så det er alt, der ska
 msgid "The page as the reporter saw it when they sent %s."
 msgstr "Siden, som anmelderen så den, da de sendte %s."
 
-#: includes/class-settings.php:507
+#: includes/class-settings.php:520
 msgid "Screenshots"
 msgstr "Skærmbilleder"
 
-#: includes/class-settings.php:511
+#: includes/class-settings.php:524
 msgid "Let the reporter attach a picture of the page"
 msgstr "Lad anmelderen vedhæfte et billede af siden"
 
-#: includes/class-settings.php:513
+#: includes/class-settings.php:526
 msgid "Off by default. Taking a picture needs a renderer, and a renderer is a second script of about 15 kB (6 kB over the wire) on every page the panel is on, so it is only loaded when this box is ticked. Until version 0.4.1 the plugin shipped no renderer at all and the panel never offered a picture."
 msgstr "Slået fra som udgangspunkt. Et billede kræver en renderer, og en renderer er endnu et script på omkring 15 kB (6 kB over ledningen) på hver eneste side, hvor panelet vises, så det hentes kun, når dette felt er sat. Indtil version 0.4.1 fulgte der slet ingen renderer med pluginet, og panelet tilbød aldrig et billede."
 
-#: includes/class-settings.php:514
+#: includes/class-settings.php:527
 msgid "A picture of the page contains whatever was on the page."
 msgstr "Et billede af siden indeholder alt, hvad der stod på siden."
 
-#: includes/class-settings.php:514
+#: includes/class-settings.php:527
 msgid "The name of another customer, a price, an order, a message that was open in a tab beside the bug. Reports are a private post type and the picture is served only to people who can read them, through a plugin route of its own rather than the media library — but everyone who can read a report sees it, and forwarding one forwards the picture. Ask for screenshots only if you would be comfortable reading them."
 msgstr "En anden kundes navn, en pris, en ordre, en besked der lå åben i en fane ved siden af fejlen. Rapporter er en privat indholdstype, og billedet leveres kun til dem, der må læse dem, gennem pluginets egen rute frem for mediebiblioteket — men alle, der kan læse en rapport, kan se billedet, og videresender du en rapport, videresender du billedet. Bed kun om skærmbilleder, hvis du selv ville være tryg ved at læse dem."
 
 #. translators: 1: the data-bugbottle-mask attribute, wrapped in <code>; 2: the data-bugbottle-block attribute, wrapped in <code>
-#: includes/class-settings.php:519
+#: includes/class-settings.php:532
 #, php-format
 msgid "What is typed into a field is replaced with bullets before the picture is taken. Mark anything else you do not want in it with %1$s to bullet its text, or %2$s to cover it entirely."
 msgstr "Det, der er skrevet i et felt, erstattes med prikker, før billedet tages. Marker alt andet, du ikke vil have med, med %1$s for at skjule teksten bag prikker, eller %2$s for at dække det helt."
 
-#: includes/class-settings.php:525
+#: includes/class-settings.php:538
 msgid "The reporter sees the picture before it is sent, can untick it, and can mark it first: a rectangle, an arrow, and a blur that reads the region back out of the canvas so the original pixels leave with it."
 msgstr "Anmelderen ser billedet, før det sendes, kan fravælge det og kan markere i det først: et rektangel, en pil og en sløring, der læser området tilbage fra lærredet, så de oprindelige pixels forsvinder med den."
 
@@ -603,39 +603,39 @@ msgstr "Kontakt"
 msgid "How the reporter said they can be reached. They typed it themselves and nothing checked it, so it may be a phone number, a name in a chat, or a typo."
 msgstr "Sådan siger rapportøren, at man kan få fat i vedkommende. De har skrevet det selv, og intet har kontrolleret det, så det kan være et telefonnummer, et navn i en chat eller en tastefejl."
 
-#: includes/class-settings.php:477
+#: includes/class-settings.php:490
 msgid "Contact field"
 msgstr "Kontaktfelt"
 
-#: includes/class-settings.php:480
+#: includes/class-settings.php:493
 msgid "Ask the reporter how to reach them"
 msgstr "Spørg rapportøren, hvordan man får fat i vedkommende"
 
-#: includes/class-settings.php:488
+#: includes/class-settings.php:501
 msgid "Off by default. It adds one field under the message asking how the reporter can be reached, because \"the save button does nothing\" is worth a reply. Nothing checks what they type: a phone number or a name in your own chat is a good answer, and required only means the panel will not send an empty field."
 msgstr "Slået fra som udgangspunkt. Det tilføjer ét felt under beskeden, hvor der spørges, hvordan man får fat i rapportøren — for \"gem-knappen gør ingenting\" fortjener et svar. Intet kontrollerer, hvad de skriver: et telefonnummer eller et navn i jeres egen chat er et godt svar, og påkrævet betyder kun, at panelet ikke sender et tomt felt."
 
-#: includes/class-settings.php:489
+#: includes/class-settings.php:502
 msgid "The contact field is personal data you asked for."
 msgstr "Kontaktfeltet er personoplysninger, I selv har bedt om."
 
-#: includes/class-settings.php:489
+#: includes/class-settings.php:502
 msgid "Store it like one: it is kept where the rest of the report is kept, it goes when you delete the report, and it is shown to everyone who can read reports. Asking for an address is also a promise to answer, and that promise is yours to make."
 msgstr "Behandl dem derefter: de gemmes samme sted som resten af rapporten, de forsvinder, når I sletter rapporten, og de vises til alle, der kan læse rapporter. At bede om en adresse er samtidig et løfte om at svare, og det løfte er jeres at give."
 
-#: includes/class-settings.php:490
+#: includes/class-settings.php:503
 msgid "When the line looks like an email address, the notification email is sent with it as Reply-To, so replying answers the reporter."
 msgstr "Når linjen ligner en e-mailadresse, sendes notifikationsmailen med den som Reply-To, så et svar på mailen går til rapportøren."
 
-#: includes/class-settings.php:641
+#: includes/class-settings.php:661
 msgid "Do not ask"
 msgstr "Spørg ikke"
 
-#: includes/class-settings.php:642
+#: includes/class-settings.php:662
 msgid "Ask, but let them send without it"
 msgstr "Spørg, men lad dem sende uden"
 
-#: includes/class-settings.php:643
+#: includes/class-settings.php:663
 msgid "Ask, and refuse to send without it"
 msgstr "Spørg, og afvis at sende uden"
 
@@ -647,7 +647,7 @@ msgstr "Noter"
 msgid "Written by the reporting library about the report itself, not by the reporter. A report that could not be kept in full while the browser was offline says so here."
 msgstr "Skrevet af rapporteringsbiblioteket om selve rapporten, ikke af den der sendte den. En rapport, der ikke kunne gemmes i sin helhed, mens browseren var offline, siger det her."
 
-#: includes/class-settings.php:536
+#: includes/class-settings.php:549
 msgid "A queued report is signed as it is delivered, not as it is written, so a site with signing keys accepts one that waited out a long outage."
 msgstr "En rapport i køen bliver signeret, når den leveres, ikke når den skrives, så et website med signeringsnøgler accepterer en rapport, der har ventet på, at et længere udfald var forbi."
 
@@ -655,15 +655,15 @@ msgstr "En rapport i køen bliver signeret, når den leveres, ikke når den skri
 msgid "You have sent too many reports. Try again later."
 msgstr "Du har sendt for mange rapporter. Prøv igen senere."
 
-#: includes/class-settings.php:401
+#: includes/class-settings.php:414
 msgid "Roles"
 msgstr "Roller"
 
-#: includes/class-settings.php:404
+#: includes/class-settings.php:417
 msgid "Roles that see the panel"
 msgstr "Roller, der ser panelet"
 
-#: includes/class-settings.php:412
+#: includes/class-settings.php:425
 msgid "Which logged-in users see the panel. Leave every box empty to show it to all of them. The scripts are only loaded for people who see the panel. Visitors who are not logged in are covered by the settings above."
 msgstr "Hvilke indloggede brugere der ser panelet. Lad alle felter stå tomme for at vise det til dem alle. Scripts indlæses kun for dem, der ser panelet. Besøgende, der ikke er logget ind, styres af indstillingerne ovenfor."
 
@@ -743,11 +743,11 @@ msgstr "Du har ikke adgang til at slette en rapport."
 msgid "You do not have permission to send a test report."
 msgstr "Du har ikke adgang til at sende en testrapport."
 
-#: includes/class-admin.php:661
+#: includes/class-admin.php:662
 msgid "This is a test report"
 msgstr "Dette er en testrapport"
 
-#: includes/class-admin.php:661
+#: includes/class-admin.php:662
 msgid "It was sent from wp-admin. A real one also carries what the browser recorded: errors, failed requests and what the reporter did just before. Delete this one when you have seen it."
 msgstr "Den er sendt fra wp-admin. En rigtig rapport har også det med, som browseren har registreret: fejl, mislykkede kald og det, afsenderen gjorde lige inden. Slet denne, når du har set den."
 
@@ -793,51 +793,119 @@ msgid "Delete this report and its screenshot? This cannot be undone."
 msgstr "Slet denne rapport og dens skærmbillede? Det kan ikke fortrydes."
 
 #. translators: %s: what was typed
-#: includes/class-settings.php:275
+#: includes/class-settings.php:276
 #, php-format
 msgid "Language was not changed: \"%s\" is not one of the choices."
 msgstr "Sprog blev ikke ændret: \"%s\" er ikke en af mulighederne."
 
 #. translators: %s: what was typed
-#: includes/class-settings.php:277
+#: includes/class-settings.php:278
 #, php-format
 msgid "Contact field was not changed: \"%s\" is not one of the choices."
 msgstr "Kontaktfelt blev ikke ændret: \"%s\" er ikke en af mulighederne."
 
 #. translators: %s: what was typed
-#: includes/class-settings.php:279
+#: includes/class-settings.php:280
 #, php-format
 msgid "Position was not changed: \"%s\" is not one of the choices."
 msgstr "Placering blev ikke ændret: \"%s\" er ikke en af mulighederne."
 
 #. translators: %s: what was typed
-#: includes/class-settings.php:281
+#: includes/class-settings.php:282
 #, php-format
 msgid "Primary colour was not changed: \"%s\" is not a hex colour. Write it like #2563eb."
 msgstr "Primærfarve blev ikke ændret: \"%s\" er ikke en hex-farve. Skriv den som #2563eb."
 
 #. translators: %s: what was typed
-#: includes/class-settings.php:283
+#: includes/class-settings.php:284
 #, php-format
 msgid "Logo URL was not changed: \"%s\" is not a web address. Start it with https://."
 msgstr "Adresse på logo blev ikke ændret: \"%s\" er ikke en webadresse. Begynd med https://."
 
 #. translators: %s: what was typed
-#: includes/class-settings.php:285
+#: includes/class-settings.php:286
 #, php-format
 msgid "Keyboard shortcut was not changed: \"%s\" is not a combination. Join the keys with +, like mod+shift+b."
 msgstr "Tastaturgenvej blev ikke ændret: \"%s\" er ikke en kombination. Sæt tasterne sammen med +, som mod+shift+b."
 
 #. translators: %s: what was typed
-#: includes/class-settings.php:287
+#: includes/class-settings.php:288
 #, php-format
 msgid "Email recipient was not changed: \"%s\" is not an email address."
 msgstr "Modtager af e-mail blev ikke ændret: \"%s\" er ikke en e-mailadresse."
 
-#: includes/class-settings.php:289
+#: includes/class-settings.php:290
 msgid "Signing keys were not changed: there can be 10 keys at most, of 200 characters at most."
 msgstr "Signeringsnøgler blev ikke ændret: der kan højst være 10 nøgler på højst 200 tegn hver."
 
-#: includes/class-settings.php:298
+#: includes/class-settings.php:303
 msgid "The other settings were saved."
 msgstr "De andre indstillinger blev gemt."
+
+#: includes/class-admin.php:692
+msgid "You do not have permission to send a test mail."
+msgstr "Du har ikke adgang til at sende en testmail."
+
+#: includes/class-admin.php:698
+msgid "Save an email recipient first."
+msgstr "Gem en modtager af e-mail først."
+
+#: includes/class-admin.php:720
+msgid "WordPress gave no reason."
+msgstr "WordPress gav ingen årsag."
+
+#. translators: %s: date and time
+#: includes/class-admin.php:727
+#, php-format
+msgid "Bugbottle could not send its last mail, %s."
+msgstr "Bugbottle kunne ikke sende sin seneste mail, %s."
+
+#. translators: %s: the error message from the mail server
+#: includes/class-admin.php:732
+#, php-format
+msgid "Reason: %s"
+msgstr "Årsag: %s"
+
+#: includes/class-admin.php:736
+msgid "Reports are still stored in wp-admin. This message goes away when a mail is sent."
+msgstr "Rapporter gemmes stadig i wp-admin. Beskeden forsvinder, når en mail bliver sendt."
+
+#: includes/class-admin.php:737
+msgid "Send a test mail from the settings"
+msgstr "Send en testmail fra indstillingerne"
+
+#: includes/class-email.php:133
+msgid "Open the report"
+msgstr "Åbn rapporten"
+
+#: includes/class-email.php:150
+msgid "This is a test mail"
+msgstr "Dette er en testmail"
+
+#: includes/class-email.php:155
+msgid "It was sent from the Bugbottle settings. Reports arrive in the same layout, along with what the browser recorded."
+msgstr "Den er sendt fra Bugbottles indstillinger. Rapporter kommer i samme layout sammen med det, browseren har optaget."
+
+#: includes/class-email.php:159
+msgid "Open bug reports"
+msgstr "Åbn fejlrapporter"
+
+#. translators: %s: site name
+#: includes/class-email.php:189
+#, php-format
+msgid "A report from %s"
+msgstr "En rapport fra %s"
+
+#. translators: %s: an email address
+#: includes/class-settings.php:389
+#, php-format
+msgid "A test mail is on its way to %s. If it does not arrive, look in the spam folder."
+msgstr "En testmail er på vej til %s. Kommer den ikke frem, så kig i spammappen."
+
+#: includes/class-settings.php:605
+msgid "Send test mail"
+msgstr "Send testmail"
+
+#: includes/class-settings.php:606
+msgid "The test mail goes to the saved address, so save a new one first."
+msgstr "Testmailen går til den gemte adresse, så gem en ny adresse først."

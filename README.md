@@ -66,8 +66,8 @@ that cannot be used gets an error message and the setting keeps its old value.
 | Timings and storage snapshot | Records what the page cost — largest contentful paint, layout shift, interaction to next paint, time to first byte, the load events, long tasks, and the JS heap in Chrome — and lists the key names in `localStorage` and `sessionStorage` with the length of each value, plus the cookie names. **Names only, never values**, and never a cookie value at all. Off by default. |
 | Shake to report | Opens the panel when the phone is shaken: three shakes inside a second, then a three-second pause. Off by default. On iPhone and iPad it also needs the visitor's permission, which only Safari can ask for and only from a button they pressed — see [Shake to report](#shake-to-report). |
 | Signing key(s) | One key per line. With a key set, a report must arrive signed with one of them or it is refused, and the bundled panel signs what it sends. Empty by default. Read [Signing requests](#signing-requests) before you fill it in — a key that ships to the browser is public. |
-| Email recipient | Where reports are emailed, through `wp_mail` — so an SMTP plugin handles delivery. The body is the report as Markdown, with a link to it in wp-admin; it never links the screenshot itself, because that route wants an administrator's session and would only answer 401 from an inbox. When the report carries a contact line that looks like an email address, the mail is sent with it as `Reply-To`. Empty means reports are only stored. |
-| Email on submit | Send the email as soon as a report arrives. |
+| Email recipient | Where reports are emailed, through `wp_mail` — so an SMTP plugin handles delivery. The mail is HTML with a button that opens the report in wp-admin, and has the report as Markdown in its plain-text part; it never links the screenshot itself, because that route wants an administrator's session and would only answer 401 from an inbox. When the report carries a contact line that looks like an email address, the mail is sent with it as `Reply-To`. Empty means reports are only stored. **Send test mail** beside it sends one to the saved address. |
+| Email on submit | Send the email as soon as a report arrives. It is sent after the reporter has been answered; read [The notification mail](#the-notification-mail). |
 
 ### For developers
 
@@ -199,6 +199,24 @@ that is not an address is left in the body and never becomes a header.
 rest of the report is kept, it goes when the report goes, and everyone who can
 read a report can read it. If reports leave wp-admin for somewhere more
 public, the contact line goes with them.
+
+## The notification mail
+
+The layout is the one the library's own mail sinks use, ported to
+`includes/class-email-template.php`: tables, inline styles, light and dark, and
+nothing loaded from anywhere. Each list shows its newest ten entries, or fewer
+when the mail would pass the 100,000 bytes where Gmail starts to cut. The
+plain-text part has everything.
+
+A slow mail server does not hold the reporter up. With PHP-FPM or LiteSpeed the
+connection is closed first and the mail is sent in the same request. Anywhere
+else it is a single WP-Cron event, `bugbottle_send_report`, started at once. If
+WordPress started its cron less than a minute earlier, the event waits for the
+next visit after that minute, and with `DISABLE_WP_CRON` it waits for your own
+cron job.
+
+When `wp_mail` fails, the dashboard and the plugin's screens show a notice with
+the reason. It goes away when a mail is sent or the settings change.
 
 ## Timings and storage
 
@@ -477,22 +495,23 @@ wp i18n update-po languages/bugbottle.pot languages/bugbottle-da_DK.po
 wp i18n make-mo languages/bugbottle-da_DK.po languages/
 ```
 
-There are eight test files, none of which needs a framework:
+There are nine test files, none of which needs a framework:
 
 ```bash
 php tests/test-report-parity.php      # the validators and the Markdown, against the library
 php tests/test-settings.php           # the settings sanitiser, and that Language is an allow-list
 php tests/test-screenshot.php         # the PNG decoder and the Screenshots setting
 php tests/test-signature.php          # the signature rules, no WordPress needed
-php tests/test-email.php              # the notification body: no screenshot link, an admin link that works
+php tests/test-email.php              # both parts of the notification, escaping, and when it is sent
 wp eval-file tests/test-rest-signature.php   # the REST route, from a scratch install
 wp eval-file tests/test-rest-access.php      # the nonce, the roles, defer and the rate limits, likewise
+wp eval-file tests/test-mail-delivery.php    # the real wp_mail, a failure and its notice, the test button
 wp eval-file tests/test-delete-privacy.php   # deletion, export and erase, the test report, uninstall
 ```
 
-The last three write settings and store reports, and the last one ends by
+The last four write settings and store reports, and the last one ends by
 deleting every report, so point them at a scratch install and never at a live
-site. All eight exit non-zero on a failure.
+site. All nine exit non-zero on a failure.
 
 One thing none of them can see is what happens in a browser across two page
 loads, which is where the offline queue lives:

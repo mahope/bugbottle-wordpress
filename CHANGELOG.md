@@ -22,16 +22,20 @@ repository directly; keep the two in step.
   way, by wp-cli or another plugin, takes its picture with it too.
 - **A personal data exporter and eraser** (#11) for the two screens under
   Tools. A report belongs to an address when that user sent it or when the
-  address is in the contact line. Erasing deletes the report whole.
+  address is in the contact line. Erasing deletes the report whole. The export
+  has everything stored except the picture, all ten frames of a stack included.
 - **`uninstall.php`** (#11) removes the settings, every report and
   `wp-content/uploads/bugbottle/`, on every site of a network. Files in that
-  folder the plugin did not write are left. Nothing happens on deactivation or
-  update, or while another copy of the plugin is active.
+  folder the plugin did not write are left, and the deny rule stays as long as
+  any file does. Nothing happens on deactivation or update, or while another
+  copy of the plugin is active, and a site of a network that runs another copy
+  keeps its data.
 - The empty reports list says where the panel is and who sees it, links to the
   settings, and has a "Send a test report" button (#11).
 - A Settings link on the Plugins screen (#11).
 - `tests/test-delete-privacy.php` covers deletion, the personal data tools, the
-  test report and uninstall against a real WordPress.
+  test report and uninstall against a real WordPress, and
+  `tests/test-uninstall-network.php` covers uninstall on a network.
 - **Logged-in reports are rate-limited**, ten in ten minutes per user (#10).
   Any subscriber could send as many as they liked, each with a picture of up to
   2 MB. The filters `bugbottle_rate_limit` and `bugbottle_rate_window` change
@@ -40,12 +44,13 @@ repository directly; keep the two in step.
   the same moment does not get past the limit.
 - **A Roles setting** chooses which logged-in users see the panel (#10). None
   chosen, the default, is all of them, as before. Nobody else loads the
-  scripts: with screenshots on that is 81,495 bytes, 31,012 gzipped, that a
+  scripts: with screenshots on that is 87,712 bytes, 32,689 gzipped, that a
   subscriber no longer downloads on a site where only administrators report.
 - `tests/test-rest-access.php` covers the nonce, the roles, `defer` and the
   rate limits against a real WordPress.
 - **CI on every push and pull request** (#13): PHPStan, WPCS, the PHP tests,
-  the tests that need a real WordPress, and Plugin Check over the built zip. `tests/run-wordpress.sh` runs the WordPress half locally.
+  the tests that need a real WordPress, and Plugin Check over the built zip.
+  `tests/run-wordpress.sh` runs the WordPress half locally.
 - `bin/sync-library.sh --seal` takes the sync markers out of released sections.
 
 ### Changed

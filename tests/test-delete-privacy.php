@@ -258,6 +258,79 @@ bb_check(
 bb_check( 'an address nobody used finds nothing', array(), Privacy::export( "nobody-$bb_tag@example.test" )['data'] );
 bb_check( 'nor does something that is not an address', array(), Privacy::export( '%' )['data'] );
 
+// The readable report prints three frames of a stack and no element ids; what is
+// stored has more, and the person it is about gets all of it.
+$bb_recorded = array(
+	'context'     => array( 'url' => 'https://example.test/cart/' ),
+	'console'     => array(
+		array(
+			'ts'      => '',
+			'level'   => 'error',
+			'message' => 'It broke',
+			'stack'   => array_map(
+				static fn( int $line ): array => array(
+					'file' => 'app.js',
+					'line' => $line,
+					'col'  => 1,
+				),
+				range( 101, 110 )
+			),
+		),
+	),
+	'elements'    => array(
+		array(
+			'selector'   => 'form > button',
+			'tag'        => 'button',
+			'text'       => '',
+			'rect'       => array(
+				'x'      => 1,
+				'y'      => 2,
+				'width'  => 3,
+				'height' => 4,
+			),
+			'attributes' => array( 'id' => 'pay-now' ),
+		),
+	),
+	'breadcrumbs' => array(
+		array(
+			'ts'   => '2026-12-22T10:00:00Z',
+			'kind' => 'navigation',
+			'from' => '/shop',
+			'to'   => '/cart',
+		),
+	),
+	'network'     => array(
+		array(
+			'ts'     => '2026-12-22T10:00:01Z',
+			'method' => 'GET',
+			'url'    => '/api/cart',
+			'status' => 200,
+			'ms'     => 12,
+			'error'  => true,
+		),
+	),
+	'perf'        => array( 'lcp' => 900 ),
+	'storage'     => array( 'cookies' => array( 'session' ) ),
+	'notes'       => array( 'The picture would not fit' ),
+);
+$bb_full     = (int) Storage::insert(
+	array_merge(
+		array(
+			'type'     => 'bug',
+			'message'  => 'Everything',
+			'reporter' => $bb_reporter,
+		),
+		$bb_recorded
+	)
+);
+$bb_export   = Privacy::export( $bb_email );
+$bb_rows     = array_column( end( $bb_export['data'] )['data'], 'value', 'name' );
+$bb_json     = json_decode( html_entity_decode( str_replace( '<br />', '', $bb_rows['Recorded by the browser, in full'] ?? '' ), ENT_QUOTES ), true );
+bb_check( 'all ten frames of a stack are exported', range( 101, 110 ), array_column( $bb_json['console'][0]['stack'] ?? array(), 'line' ) );
+bb_check( 'and everything else the browser recorded', $bb_recorded, $bb_json );
+bb_check( 'and whether the report is open', 'Open', $bb_rows['Status'] ?? null );
+Storage::delete( $bb_full );
+
 $bb_paths = array_map( array( Storage::class, 'screenshot_path' ), $bb_mine );
 $bb_kept  = array_map( array( Storage::class, 'screenshot_path' ), $bb_theirs );
 bb_check(
@@ -277,8 +350,19 @@ bb_check( 'and leaves everybody else\'s', array( true, true, true, true ), array
 for ( $bb_i = 0; $bb_i < 51; $bb_i++ ) {
 	bb_report( $bb_reporter );
 }
+$bb_selects = array();
+$bb_watch   = static function ( $sql ) use ( &$bb_selects ) {
+	if ( str_contains( $sql, "'" . Storage::POST_TYPE . "'" ) && 1 === preg_match( '/^\s*SELECT/i', $sql ) ) {
+		$bb_selects[] = $sql;
+	}
+	return $sql;
+};
+add_filter( 'query', $bb_watch );
 $bb_export = array( Privacy::export( $bb_email, 1 ), Privacy::export( $bb_email, 2 ) );
-bb_check( '51 reports are exported in two batches', array( 50, 1 ), array( count( $bb_export[0]['data'] ), count( $bb_export[1]['data'] ) ) );
+remove_filter( 'query', $bb_watch );
+bb_check( 'the export looks reports up a batch at a time, never all of them', array( true, 0 ), array( count( $bb_selects ) > 0, count( preg_grep( '/LIMIT \d/', $bb_selects, PREG_GREP_INVERT ) ) ) );
+// The reports of others that only look like a match take up room in a batch.
+bb_check( '51 reports are exported in two batches, each of them once', array( 51, 51 ), array( count( $bb_export[0]['data'] ) + count( $bb_export[1]['data'] ), count( array_unique( array_column( array_merge( $bb_export[0]['data'], $bb_export[1]['data'] ), 'item_id' ) ) ) ) );
 bb_check( 'and only the second says it is done', array( false, true ), array_column( $bb_export, 'done' ) );
 bb_check( 'the eraser takes two batches as well', array( false, true ), array( Privacy::erase( $bb_email )['done'], Privacy::erase( $bb_email )['done'] ) );
 bb_check( 'and leaves nothing', array(), Privacy::export( $bb_email )['data'] );
@@ -287,6 +371,20 @@ bb_report( $bb_reporter );
 add_filter( 'wp_delete_file', '__return_empty_string' );
 $bb_erased = Privacy::erase( $bb_email );
 remove_filter( 'wp_delete_file', '__return_empty_string' );
+bb_check( 'and is still there', 1, count( Privacy::export( $bb_email )['data'] ) );
+Privacy::erase( $bb_email );
+
+// More reports than a batch that only mention a longer address, and a report
+// that is really theirs behind them.
+for ( $bb_i = 0; $bb_i < 51; $bb_i++ ) {
+	bb_report( 0, 'x' . $bb_email );
+}
+bb_report( 0, $bb_email );
+$bb_export = array( Privacy::export( $bb_email, 1 ), Privacy::export( $bb_email, 2 ) );
+bb_check( 'a batch without a match does not end the export', array( false, true, 0, 1 ), array( $bb_export[0]['done'], $bb_export[1]['done'], count( $bb_export[0]['data'] ), count( $bb_export[1]['data'] ) ) );
+$bb_past = Privacy::erase( $bb_email );
+bb_check( 'nor the erasing', array( true, true ), array( $bb_past['items_removed'], $bb_past['done'] ) );
+bb_check( 'which leaves the longer address alone', 51 + 1, count( Privacy::export( 'x' . $bb_email, 1 )['data'] ) + count( Privacy::export( 'x' . $bb_email, 2 )['data'] ) );
 bb_check( 'a report that cannot be deleted is reported as kept', array( false, true, 1, true ), array( $bb_erased['items_removed'], $bb_erased['items_retained'], count( $bb_erased['messages'] ), $bb_erased['done'] ) );
 
 // --- the empty list and the test report ------------------------------------
@@ -350,6 +448,19 @@ Storage::delete_upload_dir();
 clearstatcache();
 bb_check( 'a file the plugin did not write is left, with the deny rule', array( '.htaccess', 'README.txt', 'index.php', 'notes.txt' ), array_values( array_diff( scandir( $bb_dir ), array( '.', '..' ) ) ) );
 unlink( $bb_dir . '/notes.txt' );
+
+// A picture the server will not delete keeps its deny rule and its index file.
+$bb_stuck = (string) Storage::store_screenshot( "\x89PNG\r\n\x1a\n" );
+$bb_gone  = (string) Storage::store_screenshot( "\x89PNG\r\n\x1a\n" );
+$bb_hold  = static fn( string $file ): string => basename( $file ) === $bb_stuck ? '' : $file;
+add_filter( 'wp_delete_file', $bb_hold );
+Storage::delete_upload_dir();
+remove_filter( 'wp_delete_file', $bb_hold );
+clearstatcache();
+bb_check( 'the other pictures are deleted all the same', false, file_exists( $bb_dir . '/' . $bb_gone ) );
+$bb_left = array( '.htaccess', 'README.txt', $bb_stuck, 'index.php' );
+sort( $bb_left );
+bb_check( 'a picture that cannot be deleted stays behind the deny rule', $bb_left, array_values( array_diff( scandir( $bb_dir ), array( '.', '..' ) ) ) );
 Storage::store_screenshot( "\x89PNG\r\n\x1a\n" );
 
 define( 'WP_UNINSTALL_PLUGIN', plugin_basename( BUGBOTTLE_FILE ) );

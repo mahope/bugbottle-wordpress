@@ -383,13 +383,16 @@ or delete the plugin.
 **Tools → Export Personal Data** and **Tools → Erase Personal Data** find
 reports by the reporter's email address: those the user sent while logged in,
 and those with the address in the contact line. An address only mentioned in
-the message does not count. Erasing deletes the reports whole. The export says
-that a report has a screenshot but does not contain the picture.
+the message does not count. Erasing deletes the reports whole. The export has
+everything stored about a report, first to read and then as JSON, except the
+screenshot: it says that there is one but does not contain the picture.
 
 Deleting the plugin from the Plugins screen runs `uninstall.php`, which removes
 the settings, all reports and `wp-content/uploads/bugbottle/`, on every site of
-a multisite network. Files in that folder the plugin did not write are left.
-Deactivating or updating removes nothing.
+a multisite network. A site that has another copy of the plugin active keeps
+its data. Files in that folder the plugin did not write are left. If anything
+stays behind in it, so does the `.htaccess`. Deactivating or updating removes
+nothing.
 
 ## The bundled panel
 
@@ -501,7 +504,7 @@ wp i18n update-po languages/bugbottle.pot languages/bugbottle-da_DK.po
 wp i18n make-mo languages/bugbottle-da_DK.po languages/
 ```
 
-There are ten test files, none of which needs a framework:
+There are eleven test files, none of which needs a framework:
 
 ```bash
 php tests/test-report-parity.php      # the validators and the Markdown, against the library
@@ -514,14 +517,15 @@ wp eval-file tests/test-rest-signature.php   # the REST route, from a scratch in
 wp eval-file tests/test-rest-access.php      # the nonce, the roles, defer and the rate limits, likewise
 wp eval-file tests/test-mail-delivery.php    # the real wp_mail, a failure and its notice, the test button
 wp eval-file tests/test-delete-privacy.php   # deletion, export and erase, the test report, uninstall
+wp eval-file tests/test-uninstall-network.php   # uninstall on a multisite where one site runs another copy
 ```
 
-The last four write settings and store reports, and the last one ends by
-deleting every report, so point them at a scratch install and never at a live
-site. All ten exit non-zero on a failure.
+The last five write settings and store reports, and the last two end by deleting
+every report, so point them at a scratch install and never at a live site. All
+eleven exit non-zero on a failure.
 
 `tests/run-wordpress.sh` makes that scratch install, given an empty MySQL or
-MariaDB database, runs the last four on it and then Plugin Check over the
+MariaDB database, runs the last five on it and then Plugin Check over the
 plugin as `bin/build-zip.sh` packs it:
 
 ```bash

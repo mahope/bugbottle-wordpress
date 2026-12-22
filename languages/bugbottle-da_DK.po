@@ -909,3 +909,7 @@ msgstr "Send testmail"
 #: includes/class-settings.php:606
 msgid "The test mail goes to the saved address, so save a new one first."
 msgstr "Testmailen går til den gemte adresse, så gem en ny adresse først."
+
+#: includes/class-privacy.php:247
+msgid "Recorded by the browser, in full"
+msgstr "Optaget af browseren, i fuld længde"

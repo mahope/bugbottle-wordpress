@@ -277,6 +277,62 @@ bb_check( 'a report is accepted once the lock is free', 201, bb_post()->get_stat
 bb_check( 'and lets go of the lock again', '1', $bb_other_db->get_var( $bb_other_db->prepare( 'SELECT IS_FREE_LOCK( %s )', $bb_lock ) ) );
 $bb_other_db->close();
 
+// The same for real: fifteen PHP processes, each a request of its own, let go at
+// the same moment. Each waits a little after reading the count, so without the
+// lock they would all have read it before the first had written it.
+$bb_child   = <<<'PHP'
+$_SERVER['HTTP_HOST']   = 'localhost';
+$_SERVER['REMOTE_ADDR'] = '192.0.2.1';
+require $argv[1] . 'wp-load.php';
+wp_set_current_user( (int) $argv[2] );
+add_filter(
+	'transient_bugbottle_rl_user_' . $argv[2],
+	static function ( $value ) {
+		usleep( 50000 );
+		return $value;
+	}
+);
+$request = new WP_REST_Request( 'POST', '/bugbottle/v1/report' );
+$request->set_header( 'Content-Type', 'application/json' );
+$request->set_body( '{"type":"bug","message":"At the same moment"}' );
+rest_get_server();
+echo "ready\n";
+fgets( STDIN );
+echo rest_do_request( $request )->get_status(), "\n";
+PHP;
+$bb_before  = count( bb_reports_by( $bb_other ) );
+$bb_running = array();
+delete_transient( 'bugbottle_rl_user_' . $bb_other );
+for ( $bb_i = 0; $bb_i < 15; $bb_i++ ) {
+	$bb_process = proc_open(
+		array( PHP_BINARY, '-r', $bb_child, '--', ABSPATH, (string) $bb_other ),
+		array( array( 'pipe', 'r' ), array( 'pipe', 'w' ), STDERR ),
+		$bb_pipes
+	);
+	if ( is_resource( $bb_process ) ) {
+		$bb_running[] = array( $bb_process, $bb_pipes );
+	}
+}
+$bb_ready = 0;
+foreach ( $bb_running as list( , $bb_pipes ) ) {
+	$bb_ready += "ready\n" === fgets( $bb_pipes[1] ) ? 1 : 0;
+}
+bb_check( 'fifteen processes are waiting to send a report', 15, $bb_ready );
+foreach ( $bb_running as list( , $bb_pipes ) ) {
+	fwrite( $bb_pipes[0], "go\n" );
+}
+$bb_codes = array();
+foreach ( $bb_running as list( $bb_process, $bb_pipes ) ) {
+	$bb_codes[] = (int) fgets( $bb_pipes[1] );
+	fclose( $bb_pipes[0] );
+	fclose( $bb_pipes[1] );
+	proc_close( $bb_process );
+}
+sort( $bb_codes );
+bb_check( 'of fifteen simultaneous reports ten are accepted', array_merge( array_fill( 0, 10, 201 ), array_fill( 0, 5, 429 ) ), $bb_codes );
+wp_cache_flush();
+bb_check( 'and ten are stored', 10, count( bb_reports_by( $bb_other ) ) - $bb_before );
+
 // Version 1.0.0 counted in the permission callback, which made this five.
 delete_transient( $bb_ip_key );
 wp_set_current_user( 0 );

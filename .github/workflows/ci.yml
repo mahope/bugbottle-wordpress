@@ -46,7 +46,8 @@ jobs:
           for test in tests/test-*.php; do
             case "$test" in
               tests/test-rest-signature.php | tests/test-rest-access.php | \
-                tests/test-mail-delivery.php | tests/test-delete-privacy.php) continue ;;
+                tests/test-mail-delivery.php | tests/test-delete-privacy.php | \
+                tests/test-uninstall-network.php) continue ;;
             esac
             echo "== $test"
             php "$test" || status=1

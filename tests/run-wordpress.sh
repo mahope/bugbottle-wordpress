@@ -59,3 +59,9 @@ if grep -Eq $'\t(ERROR|WARNING)\t' "$work/plugin-check.txt" ||
 	echo "Plugin Check found something" >&2
 	exit 1
 fi
+
+# Last, because it turns the install into a network.
+echo
+echo "tests/test-uninstall-network.php"
+wp core multisite-convert --quiet
+wp eval-file "$root/tests/test-uninstall-network.php"

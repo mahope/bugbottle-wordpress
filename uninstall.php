@@ -25,6 +25,31 @@ require_once __DIR__ . '/includes/class-storage.php';
 require_once __DIR__ . '/includes/class-settings.php';
 require_once __DIR__ . '/includes/class-email.php';
 
+/**
+ * Whether the current site runs another copy of the plugin, going by the list
+ * of its active plugins. On a network this file runs on the main site, where
+ * the plugins of the other sites are not loaded, so the check above does not
+ * see them. A copy is known by its text domain, as its file can have any name.
+ */
+function used_by_another_copy(): bool {
+	$active = (array) get_option( 'active_plugins', array() );
+	if ( is_multisite() ) {
+		$network = (array) get_network_option( (int) get_site()->network_id, 'active_sitewide_plugins', array() );
+		$active  = array_merge( $active, array_keys( $network ) );
+	}
+	foreach ( $active as $plugin ) {
+		$file = WP_PLUGIN_DIR . '/' . $plugin;
+		if ( WP_UNINSTALL_PLUGIN === $plugin || ! is_readable( $file ) ) {
+			continue;
+		}
+		$header = get_file_data( $file, array( 'domain' => 'Text Domain' ) );
+		if ( 'bugbottle' === $header['domain'] ) {
+			return true;
+		}
+	}
+	return false;
+}
+
 /** Removes everything the plugin stored on the current site. */
 function uninstall_site(): void {
 	global $wpdb;
@@ -63,9 +88,11 @@ if ( is_multisite() ) {
 	);
 	foreach ( $site_ids as $site_id ) {
 		switch_to_blog( (int) $site_id );
-		uninstall_site();
+		if ( ! used_by_another_copy() ) {
+			uninstall_site();
+		}
 		restore_current_blog();
 	}
-} else {
+} elseif ( ! used_by_another_copy() ) {
 	uninstall_site();
 }

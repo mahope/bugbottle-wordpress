@@ -16,5 +16,6 @@ define( 'BUGBOTTLE_DIR', '/wordpress/wp-content/plugins/bugbottle/' );
 define( 'BUGBOTTLE_URL', 'https://example.test/wp-content/plugins/bugbottle/' );
 define( 'DB_NAME', 'wordpress' );
 define( 'WP_CONTENT_DIR', '/wordpress/wp-content' );
+define( 'WP_PLUGIN_DIR', '/wordpress/wp-content/plugins' );
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'HOUR_IN_SECONDS', 3600 );

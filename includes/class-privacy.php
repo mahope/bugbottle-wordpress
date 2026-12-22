@@ -28,6 +28,9 @@ final class Privacy {
 	/** Reports per request. WordPress asks again until it is told it is done. */
 	private const PER_PAGE = 50;
 
+	/** The fields of a report that are stored as JSON, apart from the extra ones. */
+	private const RECORDED = array( 'context', 'console', 'elements', 'breadcrumbs', 'network', 'perf', 'storage', 'notes' );
+
 	/**
 	 * Adds the exporter to the ones WordPress runs.
 	 *
@@ -64,12 +67,14 @@ final class Privacy {
 	 * @return array{data: array<int, array<string, mixed>>, done: bool}
 	 */
 	public static function export( $email, $page = 1 ): array {
-		$ids  = self::report_ids( (string) $email );
-		$from = ( max( 1, (int) $page ) - 1 ) * self::PER_PAGE;
-		$data = array();
-		foreach ( array_slice( $ids, $from, self::PER_PAGE ) as $id ) {
+		// One more than a batch, which says whether there is another.
+		$email   = trim( (string) $email );
+		$user_id = self::user_id( $email );
+		$ids     = self::candidates( $email, $user_id, ( max( 1, (int) $page ) - 1 ) * self::PER_PAGE, self::PER_PAGE + 1 );
+		$data    = array();
+		foreach ( array_slice( $ids, 0, self::PER_PAGE ) as $id ) {
 			$post = get_post( $id );
-			if ( $post instanceof \WP_Post ) {
+			if ( $post instanceof \WP_Post && self::belongs_to( $id, $email, $user_id ) ) {
 				$data[] = array(
 					'group_id'          => 'bugbottle-reports',
 					'group_label'       => __( 'Bug reports', 'bugbottle' ),
@@ -81,7 +86,7 @@ final class Privacy {
 		}
 		return array(
 			'data' => $data,
-			'done' => $from + self::PER_PAGE >= count( $ids ),
+			'done' => count( $ids ) <= self::PER_PAGE,
 		);
 	}
 
@@ -89,27 +94,40 @@ final class Privacy {
 	 * Deletes the reports whole. What a reporter wrote, the page they were on
 	 * and the picture of it are all about them, so there is no part to keep.
 	 *
-	 * The page number is not used: every batch deletes what it found, so the
+	 * The page number is not used: every request deletes what it found, so the
 	 * next one starts from the front of what is left.
 	 *
 	 * @param string $email Address the request is about.
 	 * @return array{items_removed: bool, items_retained: bool, messages: string[], done: bool}
 	 */
 	public static function erase( $email ): array {
+		$email    = trim( (string) $email );
+		$user_id  = self::user_id( $email );
 		$removed  = 0;
 		$retained = 0;
-		$done     = true;
-		foreach ( self::report_ids( (string) $email ) as $id ) {
-			if ( $removed >= self::PER_PAGE ) {
-				$done = false;
-				break;
+		// Those that stay, for whatever reason, are what the next batch skips.
+		$passed = 0;
+		$done   = true;
+		do {
+			$ids   = self::candidates( $email, $user_id, $passed, self::PER_PAGE );
+			$found = count( $ids );
+			foreach ( $ids as $id ) {
+				if ( ! self::belongs_to( $id, $email, $user_id ) ) {
+					++$passed;
+					continue;
+				}
+				if ( $removed >= self::PER_PAGE ) {
+					$done = false;
+					break 2;
+				}
+				if ( Storage::delete( $id ) ) {
+					++$removed;
+				} else {
+					++$retained;
+					++$passed;
+				}
 			}
-			if ( Storage::delete( $id ) ) {
-				++$removed;
-			} else {
-				++$retained;
-			}
-		}
+		} while ( self::PER_PAGE === $found );
 
 		$messages = array();
 		if ( $done && $retained > 0 ) {
@@ -133,66 +151,73 @@ final class Privacy {
 	}
 
 	/**
-	 * The reports that belong to an address, oldest first.
+	 * The user with an address, or 0.
 	 *
 	 * @param string $email Address the request is about.
+	 */
+	private static function user_id( string $email ): int {
+		$user = is_email( $email ) ? get_user_by( 'email', $email ) : false;
+		return $user instanceof \WP_User ? $user->ID : 0;
+	}
+
+	/**
+	 * A batch of the reports that may belong to an address, oldest first: those
+	 * its user sent, and those with the address anywhere in the contact line.
+	 * `belongs_to()` has the last word on each.
+	 *
+	 * @param string $email   Address the request is about.
+	 * @param int    $user_id The user with that address, or 0.
+	 * @param int    $offset  How many to skip.
+	 * @param int    $number  How many to return at most.
 	 * @return int[]
 	 */
-	private static function report_ids( string $email ): array {
-		$email = trim( $email );
+	private static function candidates( string $email, int $user_id, int $offset, int $number ): array {
 		if ( ! is_email( $email ) ) {
 			return array();
 		}
-
-		$ids  = array();
-		$user = get_user_by( 'email', $email );
-		if ( $user instanceof \WP_User ) {
-			$ids = self::query(
-				array(
-					'key'   => Storage::META_REPORTER,
-					'value' => (string) $user->ID,
-				)
-			);
-		}
-
-		// The contact line is free text, so the address may have words around it.
-		// The database finds the lines that contain it; the pattern leaves out
-		// those where it is the tail or the start of a longer address.
-		$pattern   = '/(?<![\p{L}\p{N}.!#$%&\'*+\/=?^_`{|}~-])' . preg_quote( $email, '/' ) . '(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}])/iu';
-		$mentioned = self::query(
+		$meta = array(
+			'relation' => 'OR',
 			array(
 				'key'     => Storage::META_CONTACT,
 				'value'   => $email,
 				'compare' => 'LIKE',
-			)
+			),
 		);
-		foreach ( $mentioned as $id ) {
-			if ( 1 === preg_match( $pattern, (string) get_post_meta( $id, Storage::META_CONTACT, true ) ) ) {
-				$ids[] = $id;
-			}
+		if ( $user_id > 0 ) {
+			$meta[] = array(
+				'key'   => Storage::META_REPORTER,
+				'value' => (string) $user_id,
+			);
 		}
-
-		$ids = array_values( array_unique( $ids ) );
-		sort( $ids );
-		return $ids;
-	}
-
-	/**
-	 * The reports that match one meta query clause.
-	 *
-	 * @param array<string, string> $meta One meta query clause.
-	 * @return int[]
-	 */
-	private static function query( array $meta ): array {
 		return get_posts(
 			array(
 				'post_type'   => Storage::POST_TYPE,
 				'post_status' => array_values( get_post_stati() ),
-				'numberposts' => -1,
+				'numberposts' => $number,
+				'offset'      => $offset,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
 				'fields'      => 'ids',
-				'meta_query'  => array( $meta ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				'meta_query'  => $meta, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			)
 		);
+	}
+
+	/**
+	 * Whether a report belongs to an address. The contact line is free text, so
+	 * the address may have words around it. A line where it is the tail or the
+	 * start of a longer address is about somebody else.
+	 *
+	 * @param int    $id      The stored report.
+	 * @param string $email   Address the request is about.
+	 * @param int    $user_id The user with that address, or 0.
+	 */
+	private static function belongs_to( int $id, string $email, int $user_id ): bool {
+		if ( $user_id > 0 && (int) get_post_meta( $id, Storage::META_REPORTER, true ) === $user_id ) {
+			return true;
+		}
+		$pattern = '/(?<![\p{L}\p{N}.!#$%&\'*+\/=?^_`{|}~-])' . preg_quote( $email, '/' ) . '(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}])/iu';
+		return 1 === preg_match( $pattern, (string) get_post_meta( $id, Storage::META_CONTACT, true ) );
 	}
 
 	/**
@@ -200,19 +225,27 @@ final class Privacy {
 	 * is an HTML page and WordPress strips tags from the values, so they are
 	 * escaped here: a report about a `<button>` should still say so.
 	 *
+	 * The Markdown is for reading and leaves some of it out, such as all but the
+	 * first frames of a stack, so what the browser recorded follows as JSON.
+	 *
 	 * @param \WP_Post $post The stored report.
 	 * @return array<int, array{name: string, value: string}>
 	 */
 	private static function fields( \WP_Post $post ): array {
-		$report  = Storage::to_report( $post );
-		$contact = Validator::contact( $report['contact'] );
-		$rows    = array(
+		$report   = Storage::to_report( $post );
+		$contact  = Validator::contact( $report['contact'] );
+		$recorded = array_filter( array_intersect_key( $report, array_flip( self::RECORDED ) ) );
+		$rows     = array(
 			__( 'Type', 'bugbottle' )     => Admin::type_label( $report['type'] ),
 			__( 'Date', 'bugbottle' )     => (string) get_the_time( 'c', $post ),
+			__( 'Status', 'bugbottle' )   => Storage::STATUS_DONE === $report['status'] ? __( 'Done', 'bugbottle' ) : __( 'Open', 'bugbottle' ),
 			__( 'Reporter', 'bugbottle' ) => Email::reporter_name( $report['reporter'] ),
 			__( 'Contact', 'bugbottle' )  => (string) $contact,
 			__( 'Report', 'bugbottle' )   => Markdown::render( $report, array( 'heading_level' => 0 ) ),
 		);
+		if ( array() !== $recorded ) {
+			$rows[ __( 'Recorded by the browser, in full', 'bugbottle' ) ] = (string) wp_json_encode( $recorded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		}
 		if ( '' !== $report['screenshot'] ) {
 			$rows[ __( 'Screenshot', 'bugbottle' ) ] = __( 'A picture of the page is stored with this report. It is not part of this export; ask the site for a copy.', 'bugbottle' );
 		}

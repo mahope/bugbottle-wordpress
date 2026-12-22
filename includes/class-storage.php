@@ -214,6 +214,10 @@ final class Storage {
 	 * left behind by versions that kept the picture when a report was deleted.
 	 * Only files the plugin wrote are removed, so the directory stays if
 	 * somebody has put anything else in it.
+	 *
+	 * The pictures go first. The deny rule and the index file only follow when
+	 * nothing else is left: a picture the server would not delete has to stay
+	 * behind them.
 	 */
 	public static function delete_upload_dir(): void {
 		$uploads = wp_upload_dir( null, false );
@@ -225,17 +229,22 @@ final class Storage {
 			return;
 		}
 		$names = scandir( $dir );
-		$names = is_array( $names ) ? array_diff( $names, array( '.', '..' ) ) : array();
-		$ours  = preg_grep( '/^([0-9a-f]{32}\.png|\.htaccess|README\.txt|index\.php)$/', $names );
-		$ours  = is_array( $ours ) ? $ours : array();
-		// The deny rule has to outlive anything that stays behind.
-		if ( count( $ours ) < count( $names ) ) {
-			$ours = preg_grep( '/\.png$/', $ours );
+		foreach ( is_array( $names ) ? $names : array() as $name ) {
+			if ( 1 === preg_match( '/^[0-9a-f]{32}\.png$/', $name ) ) {
+				wp_delete_file( $dir . '/' . $name );
+			}
 		}
-		foreach ( is_array( $ours ) ? $ours : array() as $name ) {
+
+		// Read again rather than trusting the deletions. The deny rule is last.
+		$guards = array( 'README.txt', 'index.php', '.htaccess' );
+		$names  = scandir( $dir );
+		if ( ! is_array( $names ) || array() !== array_diff( $names, array( '.', '..' ), $guards ) ) {
+			return;
+		}
+		foreach ( array_intersect( $guards, $names ) as $name ) {
 			wp_delete_file( $dir . '/' . $name );
 		}
-		if ( count( (array) scandir( $dir ) ) <= 2 ) {
+		if ( 2 === count( (array) scandir( $dir ) ) ) {
 			rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		}
 	}

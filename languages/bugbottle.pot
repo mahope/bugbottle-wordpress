@@ -910,3 +910,7 @@ msgstr ""
 #: includes/class-storage.php:59
 msgid "Bug report"
 msgstr ""
+
+#: includes/class-privacy.php:247
+msgid "Recorded by the browser, in full"
+msgstr ""

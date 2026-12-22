@@ -213,6 +213,8 @@ try {
     async () => {
       try {
         const response = await fetch(base, { redirect: "manual" });
+        // Read to the end: Node 24 can crash on a body that is left unread.
+        await response.text();
         return response.status > 0;
       } catch {
         return false;

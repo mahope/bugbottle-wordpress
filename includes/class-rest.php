@@ -56,6 +56,9 @@ final class Rest {
 
 	private const USER_RATE_WINDOW = 10 * MINUTE_IN_SECONDS;
 
+	/** Seconds a report waits for others from the same reporter to be counted. */
+	private const RATE_LOCK_TIMEOUT = 3;
+
 	public static function register_routes(): void {
 		register_rest_route(
 			self::NAMESPACE,
@@ -129,6 +132,10 @@ final class Rest {
 	 * and losing it to a cache flush costs nothing worse than a few extra
 	 * reports.
 	 *
+	 * A transient cannot be read and written in one step, so the count is kept
+	 * under a database lock. Without it, reports sent at the same moment all
+	 * read the same count and get past the limit together.
+	 *
 	 * @return int Zero when the report is within the limit, otherwise the number
 	 *             of seconds until the next one will be accepted.
 	 */
@@ -154,7 +161,26 @@ final class Rest {
 		 */
 		$window = max( 1, (int) apply_filters( 'bugbottle_rate_window', $user_id > 0 ? self::USER_RATE_WINDOW : self::RATE_WINDOW, $user_id ) );
 
-		$key   = 'bugbottle_rl_' . ( $user_id > 0 ? 'user_' . $user_id : md5( self::client_ip() ) );
+		$key  = 'bugbottle_rl_' . ( $user_id > 0 ? 'user_' . $user_id : md5( self::client_ip() ) );
+		$lock = self::lock( $key );
+		if ( false === $lock ) {
+			return 1;
+		}
+		try {
+			return self::count_report( $key, $limit, $window );
+		} finally {
+			if ( null !== $lock ) {
+				self::unlock( $lock );
+			}
+		}
+	}
+
+	/**
+	 * Adds one report to the count under a key, unless the limit is reached.
+	 *
+	 * @return int The same as `spend_allowance()`.
+	 */
+	private static function count_report( string $key, int $limit, int $window ): int {
 		$now   = time();
 		$spent = get_transient( $key );
 		// The reset time is stored beside the count so a refusal can say when to
@@ -174,6 +200,34 @@ final class Rest {
 		++$spent['count'];
 		set_transient( $key, $spent, $remaining );
 		return 0;
+	}
+
+	/**
+	 * Takes the lock that guards one reporter's count. The name is hashed
+	 * because MySQL allows 64 characters, and carries the database and the table
+	 * prefix because a lock is shared by every site on the database server.
+	 *
+	 * @return string|false|null The lock's name, false when it is still held by
+	 *                           other reports after the timeout, or null when the
+	 *                           database has no such locks. The limit then still
+	 *                           applies, but simultaneous reports can exceed it.
+	 */
+	private static function lock( string $key ) {
+		global $wpdb;
+		$name       = 'bugbottle_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . $key );
+		$suppressed = $wpdb->suppress_errors();
+		$taken      = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', $name, self::RATE_LOCK_TIMEOUT ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->suppress_errors( $suppressed );
+		if ( null === $taken ) {
+			return null;
+		}
+		return '1' === (string) $taken ? $name : false;
+	}
+
+	/** Releases a lock `lock()` took. */
+	private static function unlock( string $name ): void {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 
 	/**

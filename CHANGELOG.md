@@ -12,6 +12,8 @@ repository directly; keep the two in step.
   Any subscriber could send as many as they liked, each with a picture of up to
   2 MB. The filters `bugbottle_rate_limit` and `bugbottle_rate_window` change
   the number and the window, and cover anonymous reports too.
+  Reports are counted under a database lock (`GET_LOCK`), so sending many at
+  the same moment does not get past the limit.
 - **A Roles setting** chooses which logged-in users see the panel (#10). None
   chosen, the default, is all of them, as before. Nobody else loads the
   scripts: with screenshots on that is 81,495 bytes, 31,012 gzipped, that a

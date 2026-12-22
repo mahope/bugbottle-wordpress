@@ -262,6 +262,21 @@ $bb_retry = (int) ( bb_post()->get_headers()['Retry-After'] ?? 0 );
 bb_check( 'the window is filterable', true, $bb_retry > 0 && $bb_retry <= 30 );
 remove_filter( 'bugbottle_rate_window', $bb_window );
 
+// Simultaneous reports are counted one at a time. A second connection holds the
+// lock here, the way a report that is being counted does.
+global $wpdb;
+$bb_lock     = 'bugbottle_' . md5( DB_NAME . '|' . $wpdb->prefix . '|bugbottle_rl_user_' . $bb_other );
+$bb_other_db = new wpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
+delete_transient( 'bugbottle_rl_user_' . $bb_other );
+bb_check( 'another connection can hold the lock', '1', $bb_other_db->get_var( $bb_other_db->prepare( 'SELECT GET_LOCK( %s, 0 )', $bb_lock ) ) );
+$bb_blocked = bb_post();
+bb_check( 'a report that cannot be counted is refused', 429, $bb_blocked->get_status() );
+bb_check( 'and may be sent again after a second', '1', $bb_blocked->get_headers()['Retry-After'] ?? null );
+$bb_other_db->query( $bb_other_db->prepare( 'SELECT RELEASE_LOCK( %s )', $bb_lock ) );
+bb_check( 'a report is accepted once the lock is free', 201, bb_post()->get_status() );
+bb_check( 'and lets go of the lock again', '1', $bb_other_db->get_var( $bb_other_db->prepare( 'SELECT IS_FREE_LOCK( %s )', $bb_lock ) ) );
+$bb_other_db->close();
+
 // Version 1.0.0 counted in the permission callback, which made this five.
 delete_transient( $bb_ip_key );
 wp_set_current_user( 0 );

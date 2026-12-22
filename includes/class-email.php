@@ -32,6 +32,7 @@ final class Email {
 	/**
 	 * Emails one stored report to the configured recipient.
 	 *
+	 * @param int $post_id The stored report.
 	 * @return bool False when there is no recipient, no such report, or
 	 *              `wp_mail` refused it.
 	 */
@@ -94,6 +95,8 @@ final class Email {
 
 	/**
 	 * A display name for the reporter, or "not logged in" when there was none.
+	 *
+	 * @param int $user_id The user id, 0 when nobody was logged in.
 	 */
 	public static function reporter_name( int $user_id ): string {
 		if ( $user_id <= 0 ) {

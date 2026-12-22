@@ -135,6 +135,8 @@ final class Validator {
 	private const PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
 
 	/**
+	 * Whether the value is one of the report types.
+	 *
 	 * @param mixed $value Anything from the request body.
 	 */
 	public static function is_report_type( $value ): bool {
@@ -145,6 +147,8 @@ final class Validator {
 	 * MySQL will store a null byte, but it turns text columns into something
 	 * no admin screen can render, and Postgres refuses it outright. The
 	 * upstream validator strips them, so this one does too.
+	 *
+	 * @param string $text The text to clean.
 	 */
 	private static function strip_null_bytes( string $text ): string {
 		return str_replace( "\0", '', $text );
@@ -155,6 +159,7 @@ final class Validator {
 	 * in half.
 	 *
 	 * @param mixed $value Anything from the request body.
+	 * @param int   $max   Longest the result may be, in characters.
 	 */
 	private static function str( $value, int $max ): string {
 		if ( ! is_string( $value ) ) {
@@ -167,7 +172,8 @@ final class Validator {
 	 * Trims and length-checks the reporter's message. Null when there is
 	 * nothing worth storing.
 	 *
-	 * @param mixed $raw Anything from the request body.
+	 * @param mixed $raw        Anything from the request body.
+	 * @param int   $max_length Longest the message may be, in characters.
 	 */
 	public static function message( $raw, int $max_length = self::MAX_MESSAGE_LENGTH ): ?string {
 		if ( ! is_string( $raw ) ) {
@@ -190,7 +196,8 @@ final class Validator {
 	 * `Reply-To`, asks whether the line looks like one — with
 	 * `looks_like_email()` below.
 	 *
-	 * @param mixed $raw Anything from the request body.
+	 * @param mixed $raw        Anything from the request body.
+	 * @param int   $max_length Longest the line may be, in characters.
 	 */
 	public static function contact( $raw, int $max_length = self::MAX_CONTACT_LENGTH ): ?string {
 		if ( ! is_string( $raw ) ) {
@@ -465,6 +472,8 @@ final class Validator {
 	}
 
 	/**
+	 * A whole number, or 0 for anything that is not a finite number.
+	 *
 	 * @param mixed $value Anything from the request body.
 	 */
 	private static function num( $value ): int {
@@ -641,7 +650,7 @@ final class Validator {
 		$cls = $raw['cls'] ?? null;
 		if ( is_numeric( $cls ) && ! is_string( $cls ) && is_finite( (float) $cls ) && (float) $cls >= 0 ) {
 			$rounded    = min( round( (float) $cls * 1000 ) / 1000, 1000 );
-			$out['cls'] = $rounded === floor( $rounded ) ? (int) $rounded : $rounded;
+			$out['cls'] = floor( $rounded ) === $rounded ? (int) $rounded : $rounded;
 		}
 		if ( is_array( $raw['longTasks'] ?? null ) ) {
 			$count    = self::whole( $raw['longTasks']['count'] ?? null, 100000 );
@@ -672,6 +681,7 @@ final class Validator {
 	 * stored as a zero somebody would read as "instant".
 	 *
 	 * @param mixed $value Anything from the request body.
+	 * @param int   $max   The largest value allowed.
 	 */
 	private static function whole( $value, int $max ): ?int {
 		if ( is_bool( $value ) || ! is_numeric( $value ) || is_string( $value ) ) {
@@ -807,6 +817,7 @@ final class Validator {
 			throw new Invalid_Screenshot_Error( 'Screenshot is too large' );
 		}
 
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- A data URL is base64 by definition, and the PNG signature is checked below.
 		$bytes = base64_decode( substr( $data_url, strlen( self::PNG_DATA_URL_PREFIX ) ), true );
 		if ( false === $bytes ) {
 			throw new Invalid_Screenshot_Error( 'Screenshot is not valid base64' );

@@ -58,9 +58,9 @@ final class Markdown {
 	 *                                      collapse_storage.
 	 */
 	public static function render( array $raw, array $options = array() ): string {
-		$type    = Validator::is_report_type( $raw['type'] ?? null ) ? (string) $raw['type'] : 'other';
-		$message = Validator::message( $raw['message'] ?? null ) ?? '';
-		$context = Validator::context( $raw['context'] ?? null );
+		$type        = Validator::is_report_type( $raw['type'] ?? null ) ? (string) $raw['type'] : 'other';
+		$message     = Validator::message( $raw['message'] ?? null ) ?? '';
+		$context     = Validator::context( $raw['context'] ?? null );
 		$elements    = Validator::elements( $raw['elements'] ?? null );
 		$breadcrumbs = Validator::breadcrumbs( $raw['breadcrumbs'] ?? null );
 		$network     = Validator::network( $raw['network'] ?? null );
@@ -260,7 +260,10 @@ final class Markdown {
 	 * The title is the first line of the message, clipped. A report with no
 	 * message falls back to its type.
 	 *
-	 * @param array<string, mixed> $options Render options.
+	 * @param string               $message    The message of the report.
+	 * @param string               $type_label The label to fall back to, and to prefix.
+	 * @param int                  $max_title  Longest the title may be, in characters.
+	 * @param array<string, mixed> $options    Render options.
 	 */
 	public static function title( string $message, string $type_label, int $max_title = 80, array $options = array() ): string {
 		$first_line = trim( (string) ( preg_split( '/\r?\n/', $message )[0] ?? '' ) );
@@ -279,24 +282,37 @@ final class Markdown {
 	/**
 	 * The title of a stored report, for the admin list and the post title.
 	 *
+	 * @param string               $type    The report type.
+	 * @param string               $message The message of the report.
 	 * @param array<string, mixed> $options Render options.
 	 */
 	public static function title_for( string $type, string $message, array $options = array() ): string {
 		return self::title( $message, self::TYPE_LABEL[ $type ] ?? 'Report', 80, $options );
 	}
 
-	/** Pipes and newlines would break a table cell. */
+	/**
+	 * Pipes and newlines would break a table cell.
+	 *
+	 * @param string $value The text of one table cell.
+	 */
 	private static function cell( string $value ): string {
 		return trim( (string) preg_replace( '/\r?\n/', ' ', str_replace( '|', '\\|', $value ) ) );
 	}
 
-	/** A message containing ``` would otherwise close the block early. */
+	/**
+	 * A message containing ``` would otherwise close the block early.
+	 *
+	 * @param string $text The text to put in the block.
+	 * @param string $lang The language of the block.
+	 */
 	private static function fence( string $text, string $lang = '' ): string {
 		$ticks = str_contains( $text, '```' ) ? '````' : '```';
 		return $ticks . $lang . "\n" . $text . "\n" . $ticks;
 	}
 
 	/**
+	 * One pointed-at element as a list item.
+	 *
 	 * @param array<string, mixed> $element A validated element.
 	 */
 	private static function element_line( array $element ): string {
@@ -423,6 +439,8 @@ final class Markdown {
 	}
 
 	/**
+	 * One breadcrumb as a list item.
+	 *
 	 * @param array<string, string> $crumb A validated breadcrumb.
 	 */
 	private static function breadcrumb_line( array $crumb ): string {

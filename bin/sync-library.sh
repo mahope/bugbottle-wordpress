@@ -13,6 +13,7 @@
 # Usage:
 #
 #   bin/sync-library.sh <tag> [--source <path-or-git-url>] [--no-bundle]
+#   bin/sync-library.sh --seal
 #
 # `<tag>` is `v0.15.0` or `0.15.0`; both mean the same release. `--source` is a
 # local checkout of https://github.com/mahope/bugbottle (the default is
@@ -24,11 +25,17 @@
 # for a release, because then the two bundles come from different versions.
 #
 # It refuses to run on a dirty tree: it rewrites six files, and telling its
-# changes apart from yours afterwards is the sort of thing that loses work.
+# changes apart from yours afterwards is the sort of thing that loses work. It
+# also refuses when the changelog has no `## Unreleased` section to write in.
 #
 # It is idempotent. Running it twice against the same tag leaves the same tree:
 # the changelog stub lives between two markers and is replaced rather than
-# appended, and every other edit is a substitution.
+# appended, and every other edit is a substitution. Only markers under
+# `## Unreleased` count: a section that has been released is never written to.
+#
+# `--seal` is for the release, once `## Unreleased` has become a version. It
+# takes the marker lines out of every released section, changes nothing else and
+# exits, so it runs on a dirty tree.
 #
 # What it does NOT do, on purpose:
 #
@@ -51,16 +58,45 @@ die() { echo "error: $*" >&2; exit 1; }
 tag=""
 source_repo=""
 build_bundle=1
+seal=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--source) source_repo="${2:-}"; shift 2 ;;
 		--no-bundle) build_bundle=0; shift ;;
-		-h|--help) sed -n '2,46p' "${BASH_SOURCE[0]}" | sed 's/^#\{1,2\} \{0,1\}//'; exit 0 ;;
+		--seal) seal=1; shift ;;
+		-h|--help) sed -n '2,51p' "${BASH_SOURCE[0]}" | sed 's/^#\{1,2\} \{0,1\}//'; exit 0 ;;
 		-*) die "unknown option $1" ;;
 		*) [ -z "$tag" ] || die "give one tag, not two"; tag="$1"; shift ;;
 	esac
 done
-[ -n "$tag" ] || die "usage: bin/sync-library.sh <tag> [--source <path-or-git-url>] [--no-bundle]"
+
+py="$(command -v python3 || command -v python || true)"
+[ -n "$py" ] || die "python is needed to rewrite CHANGELOG.md"
+
+if [ "$seal" -eq 1 ]; then
+	[ -z "$tag" ] || die "--seal takes no tag"
+	CHANGELOG="$root/CHANGELOG.md" "$py" - <<'PY'
+import io, os, re
+
+path = os.environ["CHANGELOG"]
+text = io.open(path, encoding="utf-8", newline="").read()
+
+# Everything from the first heading after `## Unreleased`, or from the first
+# version heading when there is no Unreleased section, has been released.
+unreleased = re.search(r"^## Unreleased\b", text, re.M)
+released = re.compile(r"^## ", re.M).search(text, unreleased.end() if unreleased else 0)
+cut = released.start() if released else len(text)
+sealed, count = re.subn(
+    r"^<!-- /?sync-library\b[^\n]*-->\r?\n", "", text[cut:], flags=re.M)
+
+if count:
+    io.open(path, "w", encoding="utf-8", newline="").write(text[:cut] + sealed)
+print("CHANGELOG.md: %d marker lines removed from released sections" % count)
+PY
+	exit 0
+fi
+
+[ -n "$tag" ] || die "usage: bin/sync-library.sh <tag> [--source <path-or-git-url>] [--no-bundle] | --seal"
 
 # `v0.15.0` and `0.15.0` are the same release said two ways. Everything below
 # works in one of the two forms, so settle on both once.
@@ -71,6 +107,11 @@ echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+' || die "'$version' is not a
 # A dirty tree first: the checks that follow are slower and it is rude to make
 # somebody wait for a refusal.
 [ -z "$(git -C "$root" status --porcelain)" ] || die "the tree is dirty; commit or stash first"
+
+# The changelog is written last, so a missing section has to stop the run here
+# and not after everything else has been.
+grep -q '^## Unreleased' "$root/CHANGELOG.md" ||
+	die "CHANGELOG.md has no '## Unreleased' section to write in; add an empty one and commit it"
 
 if [ -z "$source_repo" ]; then
 	if [ -d "$root/../bugbottle/.git" ]; then
@@ -137,7 +178,7 @@ sed -i.bak "s/^LIB_VERSION=\"[^\"]*\"\$/LIB_VERSION=\"$version\"/" "$root/bin/bu
 
 if [ "$build_bundle" -eq 1 ]; then
 	echo "rebuilding assets/bugbottle-screenshot.js against bugbottle@$version…"
-	"$root/bin/build-screenshot-bundle.sh" >/dev/null ||
+	bash "$root/bin/build-screenshot-bundle.sh" >/dev/null ||
 		die "bin/build-screenshot-bundle.sh failed (node, npm and the registry?)"
 else
 	echo "skipping the screenshot rebuild (--no-bundle); the two bundles may now disagree"
@@ -176,9 +217,6 @@ stub="$work/stub.md"
 	echo "<!-- /sync-library -->"
 } > "$stub"
 
-py="$(command -v python3 || command -v python || true)"
-[ -n "$py" ] || die "python is needed to rewrite CHANGELOG.md"
-
 CHANGELOG="$root/CHANGELOG.md" STUB="$stub" "$py" - <<'PY'
 import io, os, re
 
@@ -188,23 +226,27 @@ text = io.open(path, encoding="utf-8").read()
 newline = "\r\n" if "\r\n" in text else "\n"
 text = text.replace("\r\n", "\n")
 
+# Only the Unreleased section is this script's to write in. A released one may
+# still have markers from when it was Unreleased, and is history either way.
+at = re.search(r"^## Unreleased", text, re.M).start()
+end = text.find("\n## ", at)
+end = len(text) if end == -1 else end
+section = text[at:end]
+
 marked = re.compile(
     r"<!-- sync-library:.*?-->\n.*?<!-- /sync-library -->", re.S)
-if marked.search(text):
-    text = marked.sub(lambda _: stub, text, count=1)
+changed = re.search(r"\n### Changed\n\n", section)
+if marked.search(section):
+    section = marked.sub(lambda _: stub, section, count=1)
+elif changed:
+    # In the `### Changed` that is there, or in a new one if there is none.
+    # Anything a human wrote there stays where it is.
+    cut = changed.end()
+    section = section[:cut] + stub + "\n\n" + section[cut:]
 else:
-    # Under `## Unreleased`, in a `### Changed` if there already is one, and in
-    # a new one if there is not. Anything a human wrote there stays where it is.
-    at = text.index("## Unreleased")
-    end = text.index("\n## ", at + 1)
-    section = text[at:end]
-    changed = re.search(r"\n### Changed\n\n", section)
-    if changed:
-        cut = at + changed.end()
-        text = text[:cut] + stub + "\n\n" + text[cut:]
-    else:
-        cut = at + len("## Unreleased") + 1
-        text = text[:cut] + "\n### Changed\n\n" + stub + "\n" + text[cut:]
+    cut = len("## Unreleased") + 1
+    section = section[:cut] + "\n### Changed\n\n" + stub + "\n" + section[cut:]
+text = text[:at] + section + text[end:]
 
 io.open(path, "w", encoding="utf-8", newline=newline).write(text)
 PY

@@ -23,6 +23,7 @@ if ( defined( 'BUGBOTTLE_FILE' ) && dirname( BUGBOTTLE_FILE ) !== __DIR__ ) {
 
 require_once __DIR__ . '/includes/class-storage.php';
 require_once __DIR__ . '/includes/class-settings.php';
+require_once __DIR__ . '/includes/class-email.php';
 
 /** Removes everything the plugin stored on the current site. */
 function uninstall_site(): void {
@@ -50,6 +51,7 @@ function uninstall_site(): void {
 
 	Storage::delete_upload_dir();
 	delete_option( Settings::OPTION );
+	delete_option( Email::FAILURE_OPTION );
 }
 
 if ( is_multisite() ) {

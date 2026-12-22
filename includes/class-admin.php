@@ -686,6 +686,60 @@ final class Admin {
 		exit;
 	}
 
+	/** Sends the test mail and returns to the settings, which say how it went. */
+	public static function handle_test_mail(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to send a test mail.', 'bugbottle' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'bugbottle_test_mail' );
+
+		$recipient = Settings::string( 'email_recipient' );
+		if ( ! is_email( $recipient ) ) {
+			wp_die( esc_html__( 'Save an email recipient first.', 'bugbottle' ), '', array( 'back_link' => true ) );
+		}
+		// A failure needs no message of its own: `render_mail_failure()` has it.
+		// `message` is a name WordPress takes out of the address bar.
+		$sent = Email::send_test( $recipient );
+		wp_safe_redirect( $sent ? add_query_arg( 'message', 'test-mail-sent', self::settings_url() ) : self::settings_url() );
+		exit;
+	}
+
+	/**
+	 * Says that the last mail failed, and why, on the dashboard and on the
+	 * plugin's own screens, until a mail is sent or the settings change.
+	 */
+	public static function render_mail_failure(): void {
+		$screen = get_current_screen();
+		if ( null === $screen || ( 'dashboard' !== $screen->id && ! str_contains( $screen->id, self::PAGE ) ) ) {
+			return;
+		}
+		$failure = current_user_can( 'manage_options' ) ? Email::failure() : null;
+		if ( null === $failure ) {
+			return;
+		}
+		$reason = '' === $failure['reason'] ? __( 'WordPress gave no reason.', 'bugbottle' ) : $failure['reason'];
+		?>
+		<div class="notice notice-error">
+			<p>
+				<strong>
+					<?php
+					/* translators: %s: date and time */
+					echo esc_html( sprintf( __( 'Bugbottle could not send its last mail, %s.', 'bugbottle' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $failure['time'] ) ) );
+					?>
+				</strong>
+				<?php
+				/* translators: %s: the error message from the mail server */
+				echo esc_html( sprintf( __( 'Reason: %s', 'bugbottle' ), $reason ) );
+				?>
+			</p>
+			<p>
+				<?php esc_html_e( 'Reports are still stored in wp-admin. This message goes away when a mail is sent.', 'bugbottle' ); ?>
+				<a href="<?php echo esc_url( self::settings_url() ); ?>"><?php esc_html_e( 'Send a test mail from the settings', 'bugbottle' ); ?></a>
+			</p>
+		</div>
+		<?php
+	}
+
 	private static function settings_url(): string {
 		return admin_url( 'admin.php?page=' . self::PAGE . '-settings' );
 	}

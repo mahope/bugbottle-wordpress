@@ -382,6 +382,14 @@ final class Settings {
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Bugbottle settings', 'bugbottle' ); ?></h1>
 			<?php settings_errors(); // WordPress only prints these by itself under its own Settings menu. ?>
+			<?php if ( isset( $_GET['message'] ) && 'test-mail-sent' === $_GET['message'] ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
+				<div class="notice notice-success is-dismissible"><p>
+					<?php
+					/* translators: %s: an email address */
+					echo esc_html( sprintf( __( 'A test mail is on its way to %s. If it does not arrive, look in the spam folder.', 'bugbottle' ), $s['email_recipient'] ) );
+					?>
+				</p></div>
+			<?php endif; ?>
 			<form method="post" action="options.php">
 				<?php settings_fields( 'bugbottle' ); ?>
 				<table class="form-table" role="presentation">
@@ -594,6 +602,8 @@ final class Settings {
 						<td>
 							<input id="bugbottle-email" type="email" class="regular-text" name="bugbottle_settings[email_recipient]" value="<?php echo esc_attr( $s['email_recipient'] ); ?>">
 							<p class="description"><?php esc_html_e( 'Leave empty to only store reports in wp-admin.', 'bugbottle' ); ?></p>
+							<p><button type="submit" form="bugbottle-test-mail" class="button" <?php disabled( $s['email_recipient'], '' ); ?>><?php esc_html_e( 'Send test mail', 'bugbottle' ); ?></button></p>
+							<p class="description"><?php esc_html_e( 'The test mail goes to the saved address, so save a new one first.', 'bugbottle' ); ?></p>
 						</td>
 					</tr>
 					<tr>
@@ -607,6 +617,11 @@ final class Settings {
 					</tr>
 				</table>
 				<?php submit_button(); ?>
+			</form>
+			<?php // Its button sits beside the address above, and a form cannot hold another form. ?>
+			<form id="bugbottle-test-mail" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="bugbottle_test_mail">
+				<?php wp_nonce_field( 'bugbottle_test_mail' ); ?>
 			</form>
 		</div>
 		<?php

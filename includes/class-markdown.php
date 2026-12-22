@@ -46,7 +46,7 @@ final class Markdown {
 	 * kept in the report, but a reader scanning an issue wants the innermost
 	 * few; the whole stack is in the JSON for anyone who needs it.
 	 */
-	private const MAX_RENDERED_STACK_FRAMES = 3;
+	public const MAX_RENDERED_STACK_FRAMES = 3;
 
 	/**
 	 * Renders a report (raw request body or stored report) as Markdown. Never
@@ -60,7 +60,6 @@ final class Markdown {
 	public static function render( array $raw, array $options = array() ): string {
 		$type    = Validator::is_report_type( $raw['type'] ?? null ) ? (string) $raw['type'] : 'other';
 		$message = Validator::message( $raw['message'] ?? null ) ?? '';
-		$context = Validator::context( $raw['context'] ?? null );
 		$elements    = Validator::elements( $raw['elements'] ?? null );
 		$breadcrumbs = Validator::breadcrumbs( $raw['breadcrumbs'] ?? null );
 		$network     = Validator::network( $raw['network'] ?? null );
@@ -88,56 +87,7 @@ final class Markdown {
 			$out[] = '';
 		}
 
-		$facts = array( array( 'Type', $type_label ) );
-		// Directly under the type, because a reader deciding what to do with a
-		// report wants to know whether they can answer it before anything else.
-		$contact = Validator::contact( $raw['contact'] ?? null );
-		if ( null !== $contact ) {
-			$facts[] = array( 'Contact', $contact );
-		}
-		if ( '' !== $context['url'] ) {
-			$facts[] = array( 'Page', '`' . $context['url'] . '`' );
-		}
-		if ( '' !== $context['viewport'] ) {
-			$facts[] = array( 'Viewport', $context['viewport'] );
-		}
-		if ( isset( $context['screen'] ) ) {
-			$facts[] = array( 'Screen', (string) $context['screen'] );
-		}
-		if ( '' !== $context['userAgent'] ) {
-			$facts[] = array( 'Browser', $context['userAgent'] );
-		}
-		if ( isset( $context['language'] ) ) {
-			$facts[] = array( 'Language', (string) $context['language'] );
-		}
-		if ( isset( $context['timezone'] ) ) {
-			$facts[] = array( 'Time zone', (string) $context['timezone'] );
-		}
-		if ( isset( $context['colorScheme'] ) ) {
-			$facts[] = array( 'Colour scheme', (string) $context['colorScheme'] );
-		}
-		if ( isset( $context['online'] ) && is_bool( $context['online'] ) ) {
-			$facts[] = array( 'Online', $context['online'] ? 'yes' : 'no' );
-		}
-		if ( isset( $context['connection'] ) ) {
-			$facts[] = array( 'Connection', (string) $context['connection'] );
-		}
-		$last = end( $console );
-		if ( is_array( $last ) && '' !== $last['ts'] ) {
-			$facts[] = array( 'Last console entry', $last['ts'] );
-		}
-		if ( ! empty( $options['screenshot_url'] ) ) {
-			$facts[] = array( 'Screenshot', (string) $options['screenshot_url'] );
-		} elseif ( ! empty( $raw['screenshotDataUrl'] ) && is_string( $raw['screenshotDataUrl'] ) ) {
-			$facts[] = array( 'Screenshot', 'attached' );
-		}
-		if ( isset( $options['facts'] ) && is_array( $options['facts'] ) ) {
-			foreach ( $options['facts'] as $key => $value ) {
-				if ( null !== $value && '' !== $value ) {
-					$facts[] = array( (string) $key, (string) $value );
-				}
-			}
-		}
+		$facts = self::facts( $raw, $options );
 		$out[] = '| | |';
 		$out[] = '|---|---|';
 		foreach ( $facts as $fact ) {
@@ -257,6 +207,73 @@ final class Markdown {
 	}
 
 	/**
+	 * The label and value pairs of the table under the message. Values are
+	 * plain text, except that the page is a code span.
+	 *
+	 * @param array<string, mixed> $raw     The report.
+	 * @param array<string, mixed> $options The options `render()` takes.
+	 * @return array<int, array{0: string, 1: string}>
+	 */
+	public static function facts( array $raw, array $options = array() ): array {
+		$type       = Validator::is_report_type( $raw['type'] ?? null ) ? (string) $raw['type'] : 'other';
+		$type_label = self::TYPE_LABEL[ $type ] ?? 'Report';
+		$context    = Validator::context( $raw['context'] ?? null );
+		$console    = Validator::console( $raw['console'] ?? null );
+
+		$facts = array( array( 'Type', $type_label ) );
+		// Directly under the type, because a reader deciding what to do with a
+		// report wants to know whether they can answer it before anything else.
+		$contact = Validator::contact( $raw['contact'] ?? null );
+		if ( null !== $contact ) {
+			$facts[] = array( 'Contact', $contact );
+		}
+		if ( '' !== $context['url'] ) {
+			$facts[] = array( 'Page', '`' . $context['url'] . '`' );
+		}
+		if ( '' !== $context['viewport'] ) {
+			$facts[] = array( 'Viewport', $context['viewport'] );
+		}
+		if ( isset( $context['screen'] ) ) {
+			$facts[] = array( 'Screen', (string) $context['screen'] );
+		}
+		if ( '' !== $context['userAgent'] ) {
+			$facts[] = array( 'Browser', $context['userAgent'] );
+		}
+		if ( isset( $context['language'] ) ) {
+			$facts[] = array( 'Language', (string) $context['language'] );
+		}
+		if ( isset( $context['timezone'] ) ) {
+			$facts[] = array( 'Time zone', (string) $context['timezone'] );
+		}
+		if ( isset( $context['colorScheme'] ) ) {
+			$facts[] = array( 'Colour scheme', (string) $context['colorScheme'] );
+		}
+		if ( isset( $context['online'] ) && is_bool( $context['online'] ) ) {
+			$facts[] = array( 'Online', $context['online'] ? 'yes' : 'no' );
+		}
+		if ( isset( $context['connection'] ) ) {
+			$facts[] = array( 'Connection', (string) $context['connection'] );
+		}
+		$last = end( $console );
+		if ( is_array( $last ) && '' !== $last['ts'] ) {
+			$facts[] = array( 'Last console entry', $last['ts'] );
+		}
+		if ( ! empty( $options['screenshot_url'] ) ) {
+			$facts[] = array( 'Screenshot', (string) $options['screenshot_url'] );
+		} elseif ( ! empty( $raw['screenshotDataUrl'] ) && is_string( $raw['screenshotDataUrl'] ) ) {
+			$facts[] = array( 'Screenshot', 'attached' );
+		}
+		if ( isset( $options['facts'] ) && is_array( $options['facts'] ) ) {
+			foreach ( $options['facts'] as $key => $value ) {
+				if ( null !== $value && '' !== $value ) {
+					$facts[] = array( (string) $key, (string) $value );
+				}
+			}
+		}
+		return $facts;
+	}
+
+	/**
 	 * The title is the first line of the message, clipped. A report with no
 	 * message falls back to its type.
 	 *
@@ -299,7 +316,7 @@ final class Markdown {
 	/**
 	 * @param array<string, mixed> $element A validated element.
 	 */
-	private static function element_line( array $element ): string {
+	public static function element_line( array $element ): string {
 		$bits = array( '`' . $element['selector'] . '`' );
 		if ( '' !== $element['text'] ) {
 			$bits[] = '— "' . $element['text'] . '"';
@@ -329,7 +346,7 @@ final class Markdown {
 	 * @param array<string, mixed> $perf A validated performance snapshot.
 	 * @return array<int, array{0: string, 1: string}>
 	 */
-	private static function perf_rows( array $perf ): array {
+	public static function perf_rows( array $perf ): array {
 		$rows = array();
 		$ms   = array(
 			'lcp'              => 'Largest contentful paint',
@@ -374,7 +391,7 @@ final class Markdown {
 	 * @param array<string, mixed> $storage A validated storage snapshot.
 	 * @return array<int, string>
 	 */
-	private static function storage_lines( array $storage ): array {
+	public static function storage_lines( array $storage ): array {
 		$lines = array();
 		foreach ( array(
 			'local'   => 'localStorage',
@@ -425,7 +442,7 @@ final class Markdown {
 	/**
 	 * @param array<string, string> $crumb A validated breadcrumb.
 	 */
-	private static function breadcrumb_line( array $crumb ): string {
+	public static function breadcrumb_line( array $crumb ): string {
 		$bits = array();
 		if ( '' !== $crumb['ts'] ) {
 			$bits[] = $crumb['ts'];

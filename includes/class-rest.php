@@ -351,7 +351,7 @@ final class Rest {
 		}
 
 		if ( Settings::bool( 'email_on_submit' ) ) {
-			Email::send_report( $post_id );
+			Email::queue_report( $post_id );
 		}
 
 		/**

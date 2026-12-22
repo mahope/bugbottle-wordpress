@@ -58,7 +58,7 @@ The reporting library publishes a privacy checklist - the questions to answer be
 
 = For developers =
 
-Two filters, `bugbottle_show_panel` and `bugbottle_panel_config`, and one action, `bugbottle_report_stored`, fired after a report is saved. The REST route is `POST /wp-json/bugbottle/v1/report`.
+Four filters, `bugbottle_show_panel`, `bugbottle_panel_config`, `bugbottle_rate_limit` and `bugbottle_rate_window`, and one action, `bugbottle_report_stored`, fired after a report is saved. The REST route is `POST /wp-json/bugbottle/v1/report`.
 
 = Source and licence =
 
@@ -74,9 +74,9 @@ It bundles the official build of the bugbottle library (https://github.com/mahop
 2. Or upload the zip: **Plugins -> Add New -> Upload Plugin**, choose the file, install and activate.
 3. Go to **Bug reports -> Settings** and set an email recipient, or plan to read the reports in wp-admin instead.
 
-There is no build step and no Composer requirement. The plugin is PHP and two JavaScript files, the second of which is only loaded when Screenshots is on.
+There is no build step and no Composer requirement. The plugin is PHP and three JavaScript files, one of which is only loaded when Screenshots is on.
 
-Updating replaces the plugin directory. Reports and settings live in the database and survive it.
+Updating replaces the plugin directory. Reports and settings live in the database and survive it. Deleting the plugin removes them; see the FAQ.
 
 == Frequently Asked Questions ==
 
@@ -107,11 +107,37 @@ It is off by default for two reasons. Asking somebody for an address is a promis
 
 = What happens when I delete a report? =
 
-The row is deleted. The screenshot file is left on disk on purpose: an accidental delete is recoverable, and a directory nobody can reach over HTTP is a smaller problem than an unrecoverable one. Clear the directory yourself when you mean it.
+The report is deleted with everything stored about it, contact line included, and its screenshot file is deleted from the server. There is no trash and it cannot be undone, so WordPress asks first. Delete one report with the link under its title, or several with the bulk action. If the server is not allowed to delete the file, the report stays and the screen says so.
+
+Version 1.0.0 and earlier had no way to delete a report in wp-admin, and left the file behind when something else deleted one. Such files stay in `wp-content/uploads/bugbottle/` until you remove them or delete the plugin.
+
+= Does it work with the WordPress tools for personal data? =
+
+Yes. **Tools -> Export Personal Data** and **Tools -> Erase Personal Data** include the reports of the person with that email address: those they sent while logged in, and those with the address in the contact line. An address that is only mentioned in the message does not count. Erasing deletes the reports whole, with their screenshots. The export has everything stored about a report except the picture; it says when there is one.
+
+= What happens when I delete the plugin? =
+
+Deleting it from the Plugins screen removes everything it stored: the settings, all reports, and the folder `wp-content/uploads/bugbottle/` with the screenshots. On a multisite network that covers every site, except one where another copy of the plugin is active. If you have put files of your own in that folder, they are left there. Deactivating or updating the plugin removes nothing.
+
+= How do I see what a report looks like before anybody has sent one? =
+
+Press **Send a test report** under **Bug reports**. The button is there as long as there are no reports. It creates a sample report and, if reports are emailed as they arrive, emails it.
 
 = Can visitors who are not logged in send reports? =
 
 Not by default. Turn it on under **Bug reports -> Settings**; anonymous reports are then rate-limited to ten an hour per IP address. Requiring people to be signed in is worth considering: an anonymous screenshot is one nobody can be asked about later.
+
+= Does it work with a page cache? =
+
+Yes. A page for a visitor who is not logged in carries no nonce, so a report sent from a page the cache has kept for days is accepted. Version 1.0.0 and earlier put a nonce on those pages, and WordPress refused the report with a 403 once it had expired. Clear the page cache after updating, so the old pages are gone.
+
+= Is there a limit for logged-in users? =
+
+Yes, ten reports in ten minutes per user. After that the route answers 429 with a `Retry-After` header until the ten minutes are over. Developers can change it with the `bugbottle_rate_limit` and `bugbottle_rate_window` filters.
+
+= Can I show the panel to some roles only? =
+
+Yes. Tick them under **Roles** in **Bug reports -> Settings**. With none ticked, which is the default, every logged-in user sees it. People who do not see the panel do not load its scripts either. Visitors who are not logged in are covered by their own setting.
 
 = Can I make the endpoint refuse reports that were not signed? =
 
@@ -137,7 +163,11 @@ On iPhone and iPad, Safari reports no motion until the visitor has agreed to it,
 
 = Where do the emails come from? =
 
-`wp_mail`, so whatever SMTP plugin the site already has handles delivery. The body is the report rendered as Markdown, ready to paste into an issue, with a link to the report in wp-admin. It never links the screenshot itself: that route wants an administrator's session, so a link to it in an inbox would only answer 401.
+`wp_mail`, so whatever SMTP plugin the site already has handles delivery. The mail has a button that opens the report in wp-admin, and its plain-text part is the report as Markdown, ready to paste into an issue. It never links the screenshot itself: that route wants an administrator's session, so a link to it in an inbox would only answer 401.
+
+= I get no emails. What do I do? =
+
+Press **Send test mail** under **Bug reports -> Settings**. If WordPress cannot send it, a notice shows the reason. If it can and nothing arrives, look in the spam folder; an SMTP plugin usually fixes that. If the test mail arrives but reports do not, check that "Email on submit" is ticked, and that WP-Cron runs: on servers without PHP-FPM or LiteSpeed it sends the mail.
 
 = Can I use my own button instead of the floating one? =
 
@@ -145,7 +175,7 @@ Yes. Put a CSS selector for it in "Trigger selector" on the settings screen. Lea
 
 = Does it need Composer or a build step? =
 
-No. Composer is used only for the checks run while developing; the shipped plugin is PHP and two JavaScript files.
+No. Composer is used only for the checks run while developing; the shipped plugin is PHP and three JavaScript files.
 
 == Screenshots ==
 
@@ -155,6 +185,38 @@ No. Composer is used only for the checks run while developing; the shipped plugi
 4. The settings screen: language, colour, position, branding, the keyboard shortcut, the contact field, the evidence switches, screenshots, the timings and storage snapshot, shake to report, signing keys and the email recipient.
 
 == Changelog ==
+
+= Unreleased =
+
+**Added**
+
+* **A "Send test mail" button** on the settings screen.
+* **A mail that fails shows a notice** with the reason, on the dashboard and on the plugin's screens. It used to fail without a word.
+* **Reports can be deleted**, one at a time or several with a bulk action. The screenshot file goes with the report. Until now the readme said that contact details disappear with the report, but wp-admin had no way to delete one.
+* **Export and Erase Personal Data** under Tools find reports by the reporter's email address.
+* **Logged-in users have a rate limit**: ten reports in ten minutes per user, where there was none. The new filters `bugbottle_rate_limit` and `bugbottle_rate_window` change it, for visitors who are not logged in too.
+* **New "Roles" setting** for which logged-in users see the panel. None ticked, the default, is all of them, as before.
+* The empty reports list says where the panel is, links to the settings and can send a test report.
+* A Settings link on the Plugins screen.
+
+**Changed**
+
+* **The notification is an HTML mail** with a button that opens the report, readable in light and dark mode. The Markdown it used to be is now its plain-text part.
+* The notification is sent after the reporter has been answered, so a slow mail server no longer slows them down. On servers without PHP-FPM or LiteSpeed, WP-Cron sends it.
+* **Deleting the plugin now removes what it stored**: the settings, all reports and the screenshot folder. Deactivating and updating remove nothing.
+* The settings screen says "Settings saved." A value that cannot be used gets an error message of its own and the setting keeps its old value. Before, a mistyped colour became the default and a mistyped email address was emptied, without a word.
+* A logo URL without `https://` in front is refused, where it used to be saved with `http://` added.
+* A report over a limit is answered with 429 and a `Retry-After` header.
+* The title is the first column in the reports list, so a phone shows it. It used to show only the type.
+* The scripts load with `defer`, so they no longer hold up the page. The code that mounts the panel moved from the page into `assets/mount.js`. A theme with an inline script that uses `window.bugbottle` while the page loads has to wait for `DOMContentLoaded`.
+* The bundled library is bugbottle 1.1.0. The panel stays inside a phone's screen with the picture editor open, text typed while a screenshot is being taken is no longer lost, and one unanswered request no longer blocks the offline queue. The confirmation names the report's number.
+
+**Fixed**
+
+* **A report lost what the browser recorded when any of it had a quotation mark or a backslash in it**, such as the console output. Backslashes in the message were lost too. Reports stored before the update stay as they are.
+* A site name with an ampersand read `&amp;` in the mail.
+* **Reports from visitors who are not logged in failed with a 403 on cached pages.** The page carried a nonce, and WordPress refuses an expired one even from somebody who needs none. Those pages carry no nonce now. Clear your page cache after updating.
+* Visitors who are not logged in got five reports an hour, not the ten the settings screen promises, because each one was counted twice. The hour now runs from the first report rather than the latest.
 
 = 1.0.0 =
 * **Version 1.0.** The reporting library reached 1.0.0 today and this plugin goes with it. From here both follow semantic versioning as a promise rather than an intention: a setting, a filter, an action, the REST route or a stored field can only be removed or renamed in a major version, a new one of any of them is a minor version, and a patch changes behaviour only where the behaviour was a bug. Nothing on your site changes in this release - it is the version number saying what the next version number will mean.

@@ -78,6 +78,16 @@ function bootstrap(): void {
 	add_action( 'admin_menu', array( Admin::class, 'register_menu' ) );
 	add_action( 'admin_init', array( Settings::class, 'register' ) );
 	add_action( 'admin_post_bugbottle_set_status', array( Admin::class, 'handle_status_change' ) );
+	add_action( 'admin_post_bugbottle_delete', array( Admin::class, 'handle_delete' ) );
+	add_action( 'admin_post_bugbottle_send_sample', array( Admin::class, 'handle_send_sample' ) );
+	add_action( 'admin_post_bugbottle_test_mail', array( Admin::class, 'handle_test_mail' ) );
+	add_action( 'admin_notices', array( Admin::class, 'render_mail_failure' ) );
+	add_action( Email::EVENT, array( Email::class, 'send_report' ) );
+	add_action( 'update_option_' . Settings::OPTION, array( Email::class, 'forget_failure' ), 10, 0 );
+	add_action( 'before_delete_post', array( Storage::class, 'on_delete_post' ) );
+	add_filter( 'plugin_action_links_' . plugin_basename( BUGBOTTLE_FILE ), array( Admin::class, 'action_links' ) );
+	add_filter( 'wp_privacy_personal_data_exporters', array( Privacy::class, 'register_exporter' ) );
+	add_filter( 'wp_privacy_personal_data_erasers', array( Privacy::class, 'register_eraser' ) );
 }
 
 /**
@@ -92,6 +102,8 @@ function activate(): void {
 
 /** On deactivation: rebuild the rewrite rules. The reports stay. */
 function deactivate(): void {
+	// Nobody would be listening. The reports themselves are stored.
+	wp_unschedule_hook( Email::EVENT );
 	flush_rewrite_rules();
 }
 

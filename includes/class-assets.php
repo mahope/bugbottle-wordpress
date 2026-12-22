@@ -2,11 +2,11 @@
 /**
  * Putting the panel on the page.
  *
- * The bundle is enqueued in the footer and followed by a short inline script
- * that mounts it. The mount call is explicit rather than driven by
- * `data-*` attributes: the settings are a JSON object with nested theme and
- * brand shapes, and squeezing that through attributes only to parse it back
- * out buys nothing.
+ * The bundle is enqueued with `defer` and followed by `assets/mount.js`, which
+ * mounts it with the settings printed inline as `window.bugbottleConfig`. The
+ * mount call is explicit rather than driven by `data-*` attributes: the
+ * settings are a JSON object with nested theme and brand shapes, and squeezing
+ * that through attributes only to parse it back out buys nothing.
  *
  * @package Bugbottle
  */
@@ -35,25 +35,28 @@ final class Assets {
 	 */
 	public const SCREENSHOT_HANDLE = 'bugbottle-screenshot';
 
+	/** `assets/mount.js`, the plugin's own script that mounts the panel. */
+	public const MOUNT_HANDLE = 'bugbottle-mount';
+
 	/** Puts the panel, and the renderer when it is wanted, on the page. */
 	public static function enqueue(): void {
 		if ( ! self::should_show() ) {
 			return;
 		}
 
+		$loading  = array(
+			'strategy'  => 'defer',
+			'in_footer' => true,
+		);
+		$mount_on = self::HANDLE;
+
 		wp_enqueue_script(
 			self::HANDLE,
 			BUGBOTTLE_URL . 'assets/bugbottle.js',
 			array(),
 			LIB_VERSION,
-			true
+			$loading
 		);
-
-		// The inline mount call goes on whichever script is printed last, so
-		// everything it reads off `window` is already there when it runs. With
-		// screenshots on that is the renderer, which depends on the panel and
-		// is therefore printed after it.
-		$mount_on = self::HANDLE;
 
 		if ( Settings::bool( 'screenshot' ) ) {
 			wp_enqueue_script(
@@ -61,18 +64,30 @@ final class Assets {
 				BUGBOTTLE_URL . 'assets/bugbottle-screenshot.js',
 				array( self::HANDLE ),
 				LIB_VERSION,
-				true
+				$loading
 			);
 			$mount_on = self::SCREENSHOT_HANDLE;
 		}
 
-		wp_add_inline_script( $mount_on, self::config_script(), 'after' );
+		// A file rather than an inline script after the bundle: WordPress drops
+		// `defer` from a script that has one. Deferred scripts run in order, so
+		// this mounts, and starts recording errors, as soon as the bundle is
+		// there and before anything waiting for DOMContentLoaded runs.
+		wp_enqueue_script(
+			self::MOUNT_HANDLE,
+			BUGBOTTLE_URL . 'assets/mount.js',
+			array( $mount_on ),
+			VERSION,
+			$loading
+		);
+		wp_add_inline_script( self::MOUNT_HANDLE, self::config_script(), 'before' );
 	}
 
 	/**
-	 * The panel is off when the site says so, in wp-admin, and — when the site
-	 * asks for it — for visitors who are not logged in. There is no point
-	 * showing a panel to somebody whose report the REST route will refuse.
+	 * The panel is off when the site says so, in wp-admin, for logged-in users
+	 * without one of the chosen roles, and — when the site asks for it — for
+	 * visitors who are not logged in. There is no point showing a panel to
+	 * somebody whose report the REST route will refuse.
 	 */
 	private static function should_show(): bool {
 		if ( ! Settings::bool( 'enabled' ) ) {
@@ -83,6 +98,11 @@ final class Assets {
 		}
 		if ( ! is_user_logged_in() ) {
 			if ( Settings::bool( 'logged_in_only' ) || ! Settings::bool( 'allow_anonymous' ) ) {
+				return false;
+			}
+		} else {
+			$roles = Settings::roles();
+			if ( array() !== $roles && array() === array_intersect( $roles, wp_get_current_user()->roles ) ) {
 				return false;
 			}
 		}
@@ -96,7 +116,7 @@ final class Assets {
 	}
 
 	/**
-	 * The inline mount call. Everything the panel needs is in one JSON object
+	 * The inline settings. Everything the panel needs is in one JSON object
 	 * so nothing here has to be escaped by hand.
 	 */
 	private static function config_script(): string {
@@ -117,7 +137,6 @@ final class Assets {
 
 		$config = array(
 			'endpoint'    => rest_url( Rest::NAMESPACE . '/report' ),
-			'nonce'       => wp_create_nonce( 'wp_rest' ),
 			'locale'      => self::locale_tag(),
 			'theme'       => $theme,
 			'brand'       => $brand,
@@ -140,6 +159,13 @@ final class Assets {
 			'extra'       => new \stdClass(),
 		);
 
+		// Only for a logged-in user, whose report it identifies. For anybody else
+		// it identifies nobody, and once a page cache has served the page for a
+		// day WordPress refuses the report because the nonce has expired.
+		if ( is_user_logged_in() ) {
+			$config['nonce'] = wp_create_nonce( 'wp_rest' );
+		}
+
 		// Only the first key is handed to the browser. The rest of the list is
 		// there so the server keeps accepting the key that older cached pages
 		// were rendered with; a page rendered now signs with the current one.
@@ -155,94 +181,7 @@ final class Assets {
 		 */
 		$config = apply_filters( 'bugbottle_panel_config', $config );
 
-		$json = wp_json_encode( $config );
-
-		// Assembled from single-quoted lines rather than a heredoc: the
-		// WordPress.org Plugin Check forbids heredoc syntax outright, and the
-		// snippet is short enough that the loss of readability is bearable.
-		// The single `%s` is the JSON configuration above.
-		$template = implode(
-			"\n",
-			array(
-				'(function () {',
-				'	var config = %s;',
-				'	var api = window.bugbottle;',
-				'	if (!api || typeof api.mount !== "function") return;',
-				'	api.initConsoleBuffer();',
-				'	var headers = { "X-WP-Nonce": config.nonce };',
-				'	// Clicks, navigations, submits: the timeline that turns "it broke"',
-				'	// into something reproducible. Older bundles do not have it.',
-				'	if (config.breadcrumbs && typeof api.initBreadcrumbs === "function") api.initBreadcrumbs();',
-				'	// Which call failed and how long it took. Never a body, never a header.',
-				'	// The endpoint is passed so the panel does not log its own POST.',
-				'	if (config.network && typeof api.initNetwork === "function") {',
-				'		api.initNetwork({ endpoint: config.endpoint });',
-				'	}',
-				'	// How the page performed, and the names of the keys the browser had',
-				'	// stored. Never a stored value, and never a cookie value at all.',
-				'	if (config.perf && typeof api.initPerf === "function") api.initPerf();',
-				'	var options = {',
-				'		endpoint: config.endpoint,',
-				'		headers: headers,',
-				'		locale: api.resolveLocale(config.locale),',
-				'		theme: config.theme,',
-				'		brand: config.brand,',
-				'		credentials: "same-origin"',
-				'	};',
-				'	if (config.extra && Object.keys(config.extra).length > 0) options.extra = config.extra;',
-				'	if (config.trigger) options.trigger = config.trigger;',
-				'	// false is meaningful here, so the option is always set.',
-				'	options.shortcut = config.shortcut;',
-				'	if (config.openOnError) options.openOnError = true;',
-				'	// How to reach the reporter, when the site asked for it. false is the',
-				'	// default in the library, so the option is only set when it is wanted.',
-				'	if (config.contact) options.contact = config.contact;',
-				'	if (config.scrub) options.scrub = api.scrubReport;',
-				'	// The key is in the page source for anyone who looks. That is the honest',
-				'	// shape of signing from a browser: it raises the cost of posting junk to',
-				'	// the endpoint, and it authenticates nobody.',
-				'	// One signer for both ways out: the panel signs what it sends now, and',
-				'	// the queue below signs what it delivers later.',
-				'	var signer = null;',
-				'	if (config.signKey && typeof api.createSigner === "function") {',
-				'		signer = api.createSigner({ key: config.signKey });',
-				'		options.sign = signer;',
-				'	}',
-				'	// The gesture a phone has instead of a keyboard shortcut. On iOS nothing',
-				'	// arrives until the page has called requestShakePermission() from a',
-				'	// button somebody pressed. That button belongs to the theme, not to us.',
-				'	if (config.shake) options.shake = api.onShake;',
-				'	// The renderer is its own script and is only on the page when the',
-				'	// setting is on. Handing it in is what makes the panel offer a',
-				'	// picture at all — and, because this build already hands the',
-				'	// annotator in, what puts "Edit picture" under the preview.',
-				'	if (config.screenshot && window.bugbottleScreenshot) {',
-				'		options.screenshot = window.bugbottleScreenshot.htmlToImage;',
-				'	}',
-				'	// The nonce travels with a queued report too: it is delivered by the',
-				'	// queue rather than by the panel, on a later page load.',
-				'	if (config.queue && typeof api.createQueue === "function") {',
-				'		var queueOptions = { endpoint: config.endpoint, headers: headers };',
-				'		// The queue POSTs a finished body with a fetch of its own, so on a',
-				'		// site with signing keys a report that waited out an outage would',
-				'		// otherwise arrive without X-Bugbottle-Signature and be refused with',
-				'		// 401 — exactly the report the queue exists to save. Since bugbottle',
-				'		// 1.0.0 the queue takes the signer directly and signs the bytes at',
-				'		// delivery, once per attempt, which is also what gives the signature',
-				'		// a timestamp inside the skew window. Signing at enqueue would be',
-				'		// stale by the time it arrives. The plugin used to do this with a',
-				'		// `fetch` wrapper of its own; the library does it now.',
-				'		if (signer) queueOptions.sign = signer;',
-				'		options.queue = api.createQueue(queueOptions);',
-				'	}',
-				'	// mount(), not mountBugbottle() from a module: this build is the one',
-				'	// that carries the annotator, and its mount() is what hands it in.',
-				'	api.mount(options);',
-				'})();',
-			)
-		);
-
-		return sprintf( $template, (string) $json );
+		return 'window.bugbottleConfig = ' . (string) wp_json_encode( $config ) . ';';
 	}
 
 	/**

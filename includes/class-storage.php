@@ -169,6 +169,103 @@ final class Storage {
 	}
 
 	/**
+	 * Deletes one report: the post, its meta and its picture. The picture goes
+	 * first, and a report whose picture could not be removed is kept, so
+	 * nobody is told that something is gone while it is still on disk.
+	 *
+	 * @param int $post_id The stored report.
+	 */
+	public static function delete( int $post_id ): bool {
+		if ( self::POST_TYPE !== get_post_type( $post_id ) || ! self::delete_screenshot( $post_id ) ) {
+			return false;
+		}
+		return (bool) wp_delete_post( $post_id, true );
+	}
+
+	/**
+	 * Removes the picture of a report that is deleted some other way than
+	 * through `delete()`, such as wp-cli or another plugin.
+	 *
+	 * @param int $post_id The post being deleted, of any type.
+	 */
+	public static function on_delete_post( int $post_id ): void {
+		if ( self::POST_TYPE === get_post_type( $post_id ) ) {
+			self::delete_screenshot( $post_id );
+		}
+	}
+
+	/**
+	 * Whether the report has no picture on disk any more.
+	 *
+	 * @param int $post_id The stored report.
+	 */
+	private static function delete_screenshot( int $post_id ): bool {
+		$path = self::screenshot_path( $post_id );
+		if ( null === $path ) {
+			return true;
+		}
+		wp_delete_file( $path );
+		clearstatcache( true, $path );
+		return ! file_exists( $path );
+	}
+
+	/**
+	 * Deletes the upload directory with every picture in it, including those
+	 * left behind by versions that kept the picture when a report was deleted.
+	 * Only files the plugin wrote are removed, so the directory stays if
+	 * somebody has put anything else in it.
+	 *
+	 * The pictures go first. The deny rule and the index file only follow when
+	 * nothing else is left: a picture the server would not delete has to stay
+	 * behind them.
+	 */
+	public static function delete_upload_dir(): void {
+		$uploads = wp_upload_dir( null, false );
+		if ( empty( $uploads['basedir'] ) ) {
+			return;
+		}
+		$dir = trailingslashit( $uploads['basedir'] ) . 'bugbottle';
+		if ( ! is_dir( $dir ) || is_link( $dir ) ) {
+			return;
+		}
+		$names = scandir( $dir );
+		foreach ( is_array( $names ) ? $names : array() as $name ) {
+			if ( 1 === preg_match( '/^[0-9a-f]{32}\.png$/', $name ) ) {
+				wp_delete_file( $dir . '/' . $name );
+			}
+		}
+
+		// Read again rather than trusting the deletions. The deny rule is last.
+		$guards = array( 'README.txt', 'index.php', '.htaccess' );
+		$names  = scandir( $dir );
+		if ( ! is_array( $names ) || array() !== array_diff( $names, array( '.', '..' ), $guards ) ) {
+			return;
+		}
+		foreach ( array_intersect( $guards, $names ) as $name ) {
+			wp_delete_file( $dir . '/' . $name );
+		}
+		if ( 2 === count( (array) scandir( $dir ) ) ) {
+			rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+	}
+
+	/**
+	 * Whether the site has any report at all, whatever its status. Not
+	 * `wp_count_posts()`: its cached number outlives a deleted post on a site
+	 * with a persistent object cache.
+	 */
+	public static function has_reports(): bool {
+		return array() !== get_posts(
+			array(
+				'post_type'   => self::POST_TYPE,
+				'post_status' => 'private',
+				'numberposts' => 1,
+				'fields'      => 'ids',
+			)
+		);
+	}
+
+	/**
 	 * Stores a validated report and returns the new post id, or a WP_Error.
 	 *
 	 * @param array<string, mixed> $report Validated report fields.
@@ -178,12 +275,13 @@ final class Storage {
 		$type    = (string) $report['type'];
 		$message = (string) $report['message'];
 
+		// `wp_insert_post` expects slashed data, as `save_meta()` explains.
 		$post_id = wp_insert_post(
 			array(
 				'post_type'    => self::POST_TYPE,
 				'post_status'  => 'private',
-				'post_title'   => Markdown::title_for( $type, $message ),
-				'post_content' => $message,
+				'post_title'   => wp_slash( Markdown::title_for( $type, $message ) ),
+				'post_content' => wp_slash( $message ),
 				'post_author'  => (int) ( $report['reporter'] ?? 0 ),
 			),
 			true
@@ -192,7 +290,7 @@ final class Storage {
 			return $post_id;
 		}
 
-		update_post_meta( $post_id, self::META_TYPE, $type );
+		self::save_meta( $post_id, self::META_TYPE, $type );
 		// Absent rather than stored empty: a reader can then tell "the form
 		// never asked" from "asked and left blank", and there is no empty
 		// personal-data row sitting in the meta table of every report.
@@ -204,38 +302,55 @@ final class Storage {
 		// answers comparable.
 		$contact = isset( $report['contact'] ) ? (string) $report['contact'] : '';
 		if ( '' !== $contact ) {
-			update_post_meta( $post_id, self::META_CONTACT, $contact );
+			self::save_meta( $post_id, self::META_CONTACT, $contact );
 		}
-		update_post_meta( $post_id, self::META_CONTEXT, wp_json_encode( $report['context'] ) );
-		update_post_meta( $post_id, self::META_CONSOLE, wp_json_encode( $report['console'] ) );
-		update_post_meta( $post_id, self::META_ELEMENTS, wp_json_encode( $report['elements'] ) );
-		update_post_meta( $post_id, self::META_BREADCRUMBS, wp_json_encode( $report['breadcrumbs'] ) );
-		update_post_meta( $post_id, self::META_NETWORK, wp_json_encode( $report['network'] ?? array() ) );
+		self::save_meta( $post_id, self::META_CONTEXT, $report['context'] );
+		self::save_meta( $post_id, self::META_CONSOLE, $report['console'] );
+		self::save_meta( $post_id, self::META_ELEMENTS, $report['elements'] );
+		self::save_meta( $post_id, self::META_BREADCRUMBS, $report['breadcrumbs'] );
+		self::save_meta( $post_id, self::META_NETWORK, $report['network'] ?? array() );
 		// A snapshot that was never measured is absent rather than stored as
 		// an empty object: a reader can then tell "nothing was measured" from
 		// "measured and empty", which is the distinction the validators make.
 		if ( ! empty( $report['perf'] ) ) {
-			update_post_meta( $post_id, self::META_PERF, wp_json_encode( $report['perf'] ) );
+			self::save_meta( $post_id, self::META_PERF, $report['perf'] );
 		}
 		if ( ! empty( $report['storage'] ) ) {
-			update_post_meta( $post_id, self::META_STORAGE, wp_json_encode( $report['storage'] ) );
+			self::save_meta( $post_id, self::META_STORAGE, $report['storage'] );
 		}
 		// The library's own notes about the report — today only the offline
 		// queue saying a picture would not fit. Absent rather than stored as an
 		// empty array, for the same reason the two snapshots above are.
 		if ( ! empty( $report['notes'] ) ) {
-			update_post_meta( $post_id, self::META_NOTES, wp_json_encode( $report['notes'] ) );
+			self::save_meta( $post_id, self::META_NOTES, $report['notes'] );
 		}
-		update_post_meta( $post_id, self::META_REPORTER, (int) ( $report['reporter'] ?? 0 ) );
-		update_post_meta( $post_id, self::META_STATUS, self::STATUS_OPEN );
+		self::save_meta( $post_id, self::META_REPORTER, (int) ( $report['reporter'] ?? 0 ) );
+		self::save_meta( $post_id, self::META_STATUS, self::STATUS_OPEN );
 		if ( ! empty( $report['extra'] ) ) {
-			update_post_meta( $post_id, self::META_EXTRA, wp_json_encode( $report['extra'] ) );
+			self::save_meta( $post_id, self::META_EXTRA, $report['extra'] );
 		}
 		if ( ! empty( $report['screenshot'] ) ) {
-			update_post_meta( $post_id, self::META_SCREENSHOT, (string) $report['screenshot'] );
+			self::save_meta( $post_id, self::META_SCREENSHOT, (string) $report['screenshot'] );
 		}
 
 		return (int) $post_id;
+	}
+
+	/**
+	 * Stores one field, an array as JSON. WordPress strips a level of
+	 * backslashes from what it is given, which turns every `\"` in the JSON
+	 * into a bare quote and the whole field into nothing, so they are doubled
+	 * first.
+	 *
+	 * @param int                     $post_id The stored report.
+	 * @param string                  $key     The meta key.
+	 * @param string|int|array<mixed> $value   The value.
+	 */
+	private static function save_meta( int $post_id, string $key, $value ): void {
+		if ( is_array( $value ) ) {
+			$value = (string) wp_json_encode( $value );
+		}
+		update_post_meta( $post_id, $key, wp_slash( (string) $value ) );
 	}
 
 	/**

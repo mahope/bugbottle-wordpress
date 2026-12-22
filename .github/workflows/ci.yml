@@ -38,13 +38,17 @@ jobs:
       - name: WordPress coding standards
         run: vendor/bin/phpcs
 
-      # A glob, so a new test file runs without being named here. The one left
-      # out needs a WordPress and runs in the job below.
+      # A glob, so a new test file runs without being named here. The ones left
+      # out need a WordPress and run in the job below.
       - name: PHP tests
         run: |
           status=0
           for test in tests/test-*.php; do
-            if [ "$test" = "tests/test-rest-signature.php" ]; then continue; fi
+            case "$test" in
+              tests/test-rest-signature.php | tests/test-rest-access.php | \
+                tests/test-mail-delivery.php | tests/test-delete-privacy.php | \
+                tests/test-uninstall-network.php) continue ;;
+            esac
             echo "== $test"
             php "$test" || status=1
           done
@@ -54,7 +58,7 @@ jobs:
         run: bash tests/test-sync-library.sh
 
   wordpress:
-    name: REST route and Plugin Check on WordPress
+    name: WordPress tests and Plugin Check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:

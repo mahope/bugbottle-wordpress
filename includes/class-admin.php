@@ -27,7 +27,7 @@ final class Admin {
 
 	/** Adds the menu page and its settings submenu. */
 	public static function register_menu(): void {
-		add_menu_page(
+		$hook = add_menu_page(
 			__( 'Bug reports', 'bugbottle' ),
 			__( 'Bug reports', 'bugbottle' ),
 			'manage_options',
@@ -36,6 +36,8 @@ final class Admin {
 			'dashicons-warning',
 			26
 		);
+		// Before any output, so the bulk action can end in a redirect.
+		add_action( 'load-' . $hook, array( self::class, 'handle_bulk_delete' ) );
 
 		add_submenu_page(
 			self::PAGE,
@@ -74,11 +76,16 @@ final class Admin {
 
 	/** The list screen. */
 	private static function render_list(): void {
+		$has_reports = Storage::has_reports();
+		$status      = isset( $_GET['status'] ) ? sanitize_key( (string) $_GET['status'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$confirm     = wp_json_encode( __( 'Delete the selected reports and their screenshots? This cannot be undone.', 'bugbottle' ) );
+
 		$table = new Reports_List_Table();
 		$table->prepare_items();
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Bug reports', 'bugbottle' ); ?></h1>
+			<?php self::render_delete_notices(); ?>
 			<?php if ( '' === Settings::string( 'email_recipient' ) ) : ?>
 				<div class="notice notice-info"><p>
 					<?php
@@ -91,13 +98,114 @@ final class Admin {
 					?>
 				</p></div>
 			<?php endif; ?>
-			<form method="get">
-				<input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE ); ?>">
-				<?php $table->views(); ?>
-				<?php $table->display(); ?>
+			<?php if ( $has_reports ) : ?>
+				<form method="get" onsubmit="<?php echo esc_attr( "return !this.elements.action || 'delete' !== this.elements.action.value || !this.querySelector('tbody input:checked') || confirm($confirm)" ); ?>">
+					<input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE ); ?>">
+					<?php if ( '' !== $status ) : ?>
+						<input type="hidden" name="status" value="<?php echo esc_attr( $status ); ?>">
+					<?php endif; ?>
+					<?php $table->views(); ?>
+					<?php $table->display(); ?>
+				</form>
+			<?php else : ?>
+				<?php self::render_empty_state(); ?>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * What a site with no reports sees instead of an empty table: where the
+	 * panel is, and a way to see what a report looks like.
+	 */
+	private static function render_empty_state(): void {
+		$selector = Settings::string( 'trigger_selector' );
+		?>
+		<div class="card">
+			<h2><?php esc_html_e( 'No reports yet', 'bugbottle' ); ?></h2>
+			<p>
+				<?php
+				if ( ! Settings::bool( 'enabled' ) ) {
+					esc_html_e( 'The report panel is turned off, so nobody sees it. Turn it on in the settings.', 'bugbottle' );
+				} elseif ( '' !== $selector ) {
+					printf(
+						/* translators: %s: a CSS selector, wrapped in <code> */
+						esc_html__( 'The report panel opens from your own button, %s, on the pages of your site. It is not shown here in wp-admin.', 'bugbottle' ),
+						'<code>' . esc_html( $selector ) . '</code>'
+					);
+				} else {
+					printf(
+						/* translators: %s: a position, such as "Bottom right" */
+						esc_html__( 'The report panel opens from a floating button on the pages of your site. It is not shown here in wp-admin. Position: %s.', 'bugbottle' ),
+						esc_html( Settings::position_label( Settings::string( 'position' ) ) )
+					);
+				}
+				?>
+			</p>
+			<?php if ( Settings::bool( 'enabled' ) ) : ?>
+				<p>
+					<?php
+					if ( Settings::bool( 'allow_anonymous' ) && ! Settings::bool( 'logged_in_only' ) ) {
+						esc_html_e( 'Visitors can use it without logging in.', 'bugbottle' );
+					} else {
+						esc_html_e( 'Only people who are logged in see it.', 'bugbottle' );
+					}
+					if ( array() !== Settings::roles() ) {
+						echo ' ';
+						esc_html_e( 'Logged-in users need one of the roles chosen in the settings.', 'bugbottle' );
+					}
+					?>
+				</p>
+			<?php endif; ?>
+			<p>
+				<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Open your site', 'bugbottle' ); ?></a>
+				|
+				<a href="<?php echo esc_url( self::settings_url() ); ?>"><?php esc_html_e( 'Change the settings', 'bugbottle' ); ?></a>
+			</p>
+			<form method="post" class="bugbottle-sample" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="bugbottle_send_sample">
+				<?php wp_nonce_field( 'bugbottle_send_sample' ); ?>
+				<p>
+					<button type="submit" class="button button-primary"><?php esc_html_e( 'Send a test report', 'bugbottle' ); ?></button>
+				</p>
+				<p class="description">
+					<?php esc_html_e( 'Creates a sample report, so you can see what one looks like. If reports are emailed as they arrive, this one is too.', 'bugbottle' ); ?>
+				</p>
 			</form>
 		</div>
 		<?php
+	}
+
+	/** What the last deletion did, from the numbers the redirect carries. */
+	private static function render_delete_notices(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Two numbers to show, not a state change.
+		$deleted = isset( $_GET['deleted'] ) ? absint( $_GET['deleted'] ) : 0;
+		$failed  = isset( $_GET['error'] ) ? absint( $_GET['error'] ) : 0;
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( $deleted > 0 ) {
+			printf(
+				'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
+				/* translators: %s: number of reports */
+				esc_html( sprintf( _n( '%s report deleted.', '%s reports deleted.', $deleted, 'bugbottle' ), number_format_i18n( $deleted ) ) )
+			);
+		}
+		if ( $failed > 0 ) {
+			printf(
+				'<div class="notice notice-error"><p>%s</p></div>',
+				esc_html(
+					sprintf(
+						/* translators: %s: number of reports */
+						_n(
+							'%s report could not be deleted. Check that the server may delete files in the uploads folder.',
+							'%s reports could not be deleted. Check that the server may delete files in the uploads folder.',
+							$failed,
+							'bugbottle'
+						),
+						number_format_i18n( $failed )
+					)
+				)
+			);
+		}
 	}
 
 	/**
@@ -500,6 +608,171 @@ final class Admin {
 
 		wp_safe_redirect( admin_url( 'admin.php?page=bugbottle&report=' . $report_id ) );
 		exit;
+	}
+
+	/** The row action: deletes one report. */
+	public static function handle_delete(): void {
+		self::require_delete_permission();
+		$report_id = isset( $_GET['report'] ) ? absint( $_GET['report'] ) : 0;
+		check_admin_referer( 'bugbottle_delete_' . $report_id );
+		self::delete_and_redirect( array( $report_id ) );
+	}
+
+	/** The bulk action, which the list form sends back to the list itself. */
+	public static function handle_bulk_delete(): void {
+		if ( ! isset( $_GET['action'] ) || 'delete' !== $_GET['action'] ) {
+			return;
+		}
+		self::require_delete_permission();
+		check_admin_referer( 'bulk-bugbottle_reports' );
+		$ids = isset( $_GET['reports'] ) && is_array( $_GET['reports'] ) ? array_map( 'absint', $_GET['reports'] ) : array();
+		self::delete_and_redirect( array_unique( $ids ) );
+	}
+
+	/** Stops the request of anybody who may not delete reports. */
+	private static function require_delete_permission(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to delete a report.', 'bugbottle' ), '', array( 'response' => 403 ) );
+		}
+	}
+
+	/**
+	 * Deletes reports and returns to the list, under the same status filter.
+	 * `deleted` and `error` are names WordPress takes out of the address bar.
+	 *
+	 * @param int[] $ids Report ids.
+	 * @return never
+	 */
+	private static function delete_and_redirect( array $ids ): void {
+		$deleted = count( array_filter( $ids, array( Storage::class, 'delete' ) ) );
+
+		// The row action has no filter in its own address, only in the referer's.
+		$status = $_GET['status'] ?? null; // phpcs:ignore WordPress.Security
+		if ( null === $status ) {
+			wp_parse_str( (string) wp_parse_url( (string) wp_get_referer(), PHP_URL_QUERY ), $query );
+			$status = $query['status'] ?? '';
+		}
+		$args = array_filter(
+			array(
+				'page'    => self::PAGE,
+				'status'  => is_string( $status ) ? sanitize_key( $status ) : '',
+				'deleted' => $deleted,
+				'error'   => count( $ids ) - $deleted,
+			)
+		);
+		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	/** Creates the sample report and opens it. */
+	public static function handle_send_sample(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to send a test report.', 'bugbottle' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'bugbottle_send_sample' );
+
+		$agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
+		// Every field a real report has, for whoever listens to the action.
+		$report  = array(
+			'type'        => 'other',
+			'message'     => __( 'This is a test report', 'bugbottle' ) . "\n\n" . __( 'It was sent from wp-admin. A real one also carries what the browser recorded: errors, failed requests and what the reporter did just before. Delete this one when you have seen it.', 'bugbottle' ),
+			'contact'     => null,
+			'context'     => Validator::context(
+				array(
+					'url'       => home_url( '/' ),
+					'userAgent' => $agent,
+				)
+			),
+			'console'     => array(),
+			'elements'    => array(),
+			'breadcrumbs' => array(),
+			'network'     => array(),
+			'perf'        => null,
+			'storage'     => null,
+			'notes'       => array(),
+			'extra'       => array(),
+			'reporter'    => get_current_user_id(),
+			'screenshot'  => null,
+		);
+		$post_id = Rest::store( $report );
+		if ( is_wp_error( $post_id ) ) {
+			wp_die( esc_html( $post_id->get_error_message() ), '', array( 'back_link' => true ) );
+		}
+		wp_safe_redirect( admin_url( 'admin.php?page=bugbottle&report=' . $post_id ) );
+		exit;
+	}
+
+	/** Sends the test mail and returns to the settings, which say how it went. */
+	public static function handle_test_mail(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to send a test mail.', 'bugbottle' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'bugbottle_test_mail' );
+
+		$recipient = Settings::string( 'email_recipient' );
+		if ( ! is_email( $recipient ) ) {
+			wp_die( esc_html__( 'Save an email recipient first.', 'bugbottle' ), '', array( 'back_link' => true ) );
+		}
+		// A failure needs no message of its own: `render_mail_failure()` has it.
+		// `message` is a name WordPress takes out of the address bar.
+		$sent = Email::send_test( $recipient );
+		wp_safe_redirect( $sent ? add_query_arg( 'message', 'test-mail-sent', self::settings_url() ) : self::settings_url() );
+		exit;
+	}
+
+	/**
+	 * Says that the last mail failed, and why, on the dashboard and on the
+	 * plugin's own screens, until a mail is sent or the settings change.
+	 */
+	public static function render_mail_failure(): void {
+		$screen = get_current_screen();
+		if ( null === $screen || ( 'dashboard' !== $screen->id && ! str_contains( $screen->id, self::PAGE ) ) ) {
+			return;
+		}
+		$failure = current_user_can( 'manage_options' ) ? Email::failure() : null;
+		if ( null === $failure ) {
+			return;
+		}
+		$reason = '' === $failure['reason'] ? __( 'WordPress gave no reason.', 'bugbottle' ) : $failure['reason'];
+		?>
+		<div class="notice notice-error">
+			<p>
+				<strong>
+					<?php
+					/* translators: %s: date and time */
+					echo esc_html( sprintf( __( 'Bugbottle could not send its last mail, %s.', 'bugbottle' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $failure['time'] ) ) );
+					?>
+				</strong>
+				<?php
+				/* translators: %s: the error message from the mail server */
+				echo esc_html( sprintf( __( 'Reason: %s', 'bugbottle' ), $reason ) );
+				?>
+			</p>
+			<p>
+				<?php esc_html_e( 'Reports are still stored in wp-admin. This message goes away when a mail is sent.', 'bugbottle' ); ?>
+				<a href="<?php echo esc_url( self::settings_url() ); ?>"><?php esc_html_e( 'Send a test mail from the settings', 'bugbottle' ); ?></a>
+			</p>
+		</div>
+		<?php
+	}
+
+	/** The address of the settings screen. */
+	private static function settings_url(): string {
+		return admin_url( 'admin.php?page=' . self::PAGE . '-settings' );
+	}
+
+	/**
+	 * A way to the settings from the Plugins screen.
+	 *
+	 * @param array<int|string, string> $links The links WordPress shows.
+	 * @return array<int|string, string>
+	 */
+	public static function action_links( array $links ): array {
+		if ( current_user_can( 'manage_options' ) ) {
+			$link  = '<a href="' . esc_url( self::settings_url() ) . '">' . esc_html__( 'Settings', 'bugbottle' ) . '</a>';
+			$links = array_merge( array( 'settings' => $link ), $links );
+		}
+		return $links;
 	}
 
 	/**

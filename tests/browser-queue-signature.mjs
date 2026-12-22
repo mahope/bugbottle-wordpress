@@ -213,6 +213,8 @@ try {
     async () => {
       try {
         const response = await fetch(base, { redirect: "manual" });
+        // Read to the end: Node 24 can crash on a body that is left unread.
+        await response.text();
         return response.status > 0;
       } catch {
         return false;
@@ -309,11 +311,9 @@ try {
   const sent = delivered[0];
   const header = sent.headers["x-bugbottle-signature"] ?? "";
   ok("the delivery carries X-Bugbottle-Signature", header !== "", "the header was absent");
-  ok(
-    "the nonce travels with it too",
-    (sent.headers["x-wp-nonce"] ?? "") !== "",
-    "X-WP-Nonce was absent",
-  );
+  // The page is anonymous, and a nonce on an anonymous page is one a page cache
+  // can hand out after it has expired.
+  check("an anonymous delivery carries no nonce", undefined, sent.headers["x-wp-nonce"]);
 
   const parts = /^t=([0-9]{1,20}),v1=([0-9a-f]{64})$/.exec(header);
   ok("the header has the shape the route parses", parts !== null, `header was ${JSON.stringify(header)}`);

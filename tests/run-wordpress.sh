@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# The two checks that need a real WordPress, on one that is thrown away again:
-# `tests/test-rest-signature.php` through `wp eval-file`, and Plugin Check over
-# the plugin exactly as `bin/build-zip.sh` packs it.
+# The checks that need a real WordPress, on one that is thrown away again: the
+# test files that run through `wp eval-file`, and Plugin Check over the plugin
+# exactly as `bin/build-zip.sh` packs it.
 #
 # It downloads WordPress into a temporary directory and installs it into the
 # database it is given, so give it an empty one. CI does; locally any MySQL or
@@ -39,9 +39,12 @@ echo "WordPress $(wp core version), PHP $(php -r 'echo PHP_VERSION;')"
 bash "$root/bin/build-zip.sh" "$work"
 wp plugin install "$work/bugbottle.zip" --activate --quiet
 
-echo
-echo "tests/test-rest-signature.php"
-wp eval-file "$root/tests/test-rest-signature.php"
+# In this order: the last one ends by deleting every report and the settings.
+for test in rest-signature rest-access mail-delivery delete-privacy; do
+	echo
+	echo "tests/test-$test.php"
+	wp eval-file "$root/tests/test-$test.php"
+done
 
 echo
 echo "Plugin Check"
@@ -56,3 +59,9 @@ if grep -Eq $'\t(ERROR|WARNING)\t' "$work/plugin-check.txt" ||
 	echo "Plugin Check found something" >&2
 	exit 1
 fi
+
+# Last, because it turns the install into a network.
+echo
+echo "tests/test-uninstall-network.php"
+wp core multisite-convert --quiet
+wp eval-file "$root/tests/test-uninstall-network.php"

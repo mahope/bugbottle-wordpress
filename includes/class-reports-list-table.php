@@ -46,8 +46,9 @@ final class Reports_List_Table extends \WP_List_Table {
 	 */
 	public function get_columns(): array {
 		return array(
-			'type'     => __( 'Type', 'bugbottle' ),
+			'cb'       => '<input type="checkbox">',
 			'title'    => __( 'Report', 'bugbottle' ),
+			'type'     => __( 'Type', 'bugbottle' ),
 			'page'     => __( 'Page', 'bugbottle' ),
 			'reporter' => __( 'Reporter', 'bugbottle' ),
 			'date'     => __( 'Date', 'bugbottle' ),
@@ -55,9 +56,26 @@ final class Reports_List_Table extends \WP_List_Table {
 		);
 	}
 
+	/**
+	 * The column that carries the row actions, and the one a phone shows. It has
+	 * to come right after the checkboxes, or the ones before it overlap there.
+	 */
+	protected function get_default_primary_column_name(): string {
+		return 'title';
+	}
+
+	/**
+	 * What can be done with the ticked reports.
+	 *
+	 * @return array<string, string>
+	 */
+	protected function get_bulk_actions(): array {
+		return array( 'delete' => __( 'Delete permanently', 'bugbottle' ) );
+	}
+
 	/** Queries the page of reports the request asked for. */
 	public function prepare_items(): void {
-		$this->_column_headers = array( $this->get_columns(), array(), array() );
+		$this->_column_headers = array( $this->get_columns(), array(), array(), 'title' );
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only list filters, not a state change.
 		$paged  = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
@@ -118,9 +136,55 @@ final class Reports_List_Table extends \WP_List_Table {
 		return $views;
 	}
 
-	/** What the table says when it is empty. */
+	/** Only seen under a status filter: a site with no reports gets no table. */
 	public function no_items(): void {
-		esc_html_e( 'No reports yet.', 'bugbottle' );
+		esc_html_e( 'No reports with this status.', 'bugbottle' );
+	}
+
+	/**
+	 * The checkbox for the bulk action.
+	 *
+	 * @param \WP_Post $item The report.
+	 */
+	public function column_cb( $item ): string {
+		return sprintf(
+			'<input type="checkbox" id="cb-select-%1$d" name="reports[]" value="%1$d"><label for="cb-select-%1$d"><span class="screen-reader-text">%2$s</span></label>',
+			$item->ID,
+			/* translators: %s: the title of the report */
+			esc_html( sprintf( __( 'Select %s', 'bugbottle' ), get_the_title( $item ) ) )
+		);
+	}
+
+	/**
+	 * The delete link under a report's title.
+	 *
+	 * @param \WP_Post $item        The report.
+	 * @param string   $column_name Column being rendered.
+	 * @param string   $primary     The primary column.
+	 */
+	protected function handle_row_actions( $item, $column_name, $primary ): string {
+		if ( $primary !== $column_name ) {
+			return '';
+		}
+		$url     = add_query_arg(
+			array(
+				'action' => 'bugbottle_delete',
+				'report' => $item->ID,
+			),
+			admin_url( 'admin-post.php' )
+		);
+		$actions = array(
+			'delete' => sprintf(
+				'<a href="%1$s" class="submitdelete" aria-label="%2$s" onclick="return confirm(%3$s)">%4$s</a>',
+				esc_url( wp_nonce_url( $url, 'bugbottle_delete_' . $item->ID ) ),
+				/* translators: %s: the title of the report */
+				esc_attr( sprintf( __( 'Delete %s permanently', 'bugbottle' ), get_the_title( $item ) ) ),
+				esc_attr( (string) wp_json_encode( __( 'Delete this report and its screenshot? This cannot be undone.', 'bugbottle' ) ) ),
+				esc_html__( 'Delete permanently', 'bugbottle' )
+			),
+		);
+		// Comes with the button that unfolds the row on a phone.
+		return $this->row_actions( $actions );
 	}
 
 	/**

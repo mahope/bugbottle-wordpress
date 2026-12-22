@@ -6,8 +6,78 @@ repository directly; keep the two in step.
 
 ## Unreleased
 
+### Added
+
+- **A "Send test mail" button** beside the email recipient (#12). It sends to
+  the saved address and stores no report.
+- **A notice when a mail fails** (#12), with the reason from `wp_mail_failed`,
+  on the dashboard and the plugin's own screens. The return value of `wp_mail`
+  was ignored, so a broken mail setup looked like a site without bugs. The
+  notice goes away when a mail is sent or the settings change.
+- `tests/test-mail-delivery.php` covers the real `wp_mail`, a failure and the
+  button, without sending anything.
+- **Reports can be deleted** (#11), with a row action and a bulk action. The
+  post, its meta and its PNG go together. A report whose file the server will
+  not let go of is kept, and the screen says so. A report deleted some other
+  way, by wp-cli or another plugin, takes its picture with it too.
+- **A personal data exporter and eraser** (#11) for the two screens under
+  Tools. A report belongs to an address when that user sent it or when the
+  address is in the contact line. Erasing deletes the report whole. The export
+  has everything stored except the picture, all ten frames of a stack included.
+- **`uninstall.php`** (#11) removes the settings, every report and
+  `wp-content/uploads/bugbottle/`, on every site of a network. Files in that
+  folder the plugin did not write are left, and the deny rule stays as long as
+  any file does. Nothing happens on deactivation or update, or while another
+  copy of the plugin is active, and a site of a network that runs another copy
+  keeps its data.
+- The empty reports list says where the panel is and who sees it, links to the
+  settings, and has a "Send a test report" button (#11).
+- A Settings link on the Plugins screen (#11).
+- `tests/test-delete-privacy.php` covers deletion, the personal data tools, the
+  test report and uninstall against a real WordPress, and
+  `tests/test-uninstall-network.php` covers uninstall on a network.
+- **Logged-in reports are rate-limited**, ten in ten minutes per user (#10).
+  Any subscriber could send as many as they liked, each with a picture of up to
+  2 MB. The filters `bugbottle_rate_limit` and `bugbottle_rate_window` change
+  the number and the window, and cover anonymous reports too.
+  Reports are counted under a database lock (`GET_LOCK`), so sending many at
+  the same moment does not get past the limit.
+- **A Roles setting** chooses which logged-in users see the panel (#10). None
+  chosen, the default, is all of them, as before. Nobody else loads the
+  scripts: with screenshots on that is 87,712 bytes, 32,689 gzipped, that a
+  subscriber no longer downloads on a site where only administrators report.
+- `tests/test-rest-access.php` covers the nonce, the roles, `defer` and the
+  rate limits against a real WordPress.
+- **CI on every push and pull request** (#13): PHPStan, WPCS, the PHP tests,
+  the tests that need a real WordPress, and Plugin Check over the built zip.
+  `tests/run-wordpress.sh` runs the WordPress half locally.
+- `bin/sync-library.sh --seal` takes the sync markers out of released sections.
+
 ### Changed
 
+- **The notification is an HTML mail** (#12) in the layout the library's mail
+  sinks use, with dark mode, the message as the preview text and a button that
+  opens the report. The Markdown it used to be is now its plain-text part.
+- **The notification is sent after the reporter has been answered** (#12): on
+  `shutdown` with PHP-FPM or LiteSpeed, otherwise as a single cron event. With a
+  mail server that takes four seconds, a report took 4.2 seconds to send and now
+  takes about one.
+- **An invalid setting is refused with a message** (#11), one per field, and
+  keeps its old value. A colour went back to the default and an email address
+  was emptied, both silently. A logo URL has to start with `https://`,
+  `http://` or `/`, with a host after the first two; WordPress put `http://` in
+  front of anything else, and saved a bare `https://` as it was. Signing
+  keys past the limits (10 keys, 200 characters each) are refused instead of
+  cut, because a key cut short matches nothing.
+- The title is the first column of the reports list (#11). A phone showed the
+  type and nothing else.
+- **The scripts load with `defer`** (#10). WordPress drops it from a script
+  with an inline script after it, so the mount code moved from the page into
+  `assets/mount.js`, and only the settings are printed inline, as
+  `window.bugbottleConfig`. A theme with an inline script that uses
+  `window.bugbottle` while the page loads has to wait for `DOMContentLoaded`.
+- A report over a rate limit is answered with a `Retry-After` header beside
+  the 429.
 <!-- sync-library: replaced on every run; the prose around it is not -->
 - **`assets/bugbottle.js` is bugbottle 1.1.0**, 72,713 bytes (md5
   `1dbc9b61f3d0f77fc5c9962584386416`), copied verbatim from that release's `dist/bugbottle.js`.
@@ -36,15 +106,23 @@ repository directly; keep the two in step.
 - The PHP follows the WordPress coding standards, with the ruleset in
   `phpcs.xml.dist`. Docblocks and formatting; nothing behaves differently.
 
-### Added
-
-- **CI on every push and pull request** (#13): PHPStan, WPCS, the PHP tests,
-  the REST signature test on a real WordPress, and Plugin Check over the built
-  zip. `tests/run-wordpress.sh` runs the WordPress half locally.
-- `bin/sync-library.sh --seal` takes the sync markers out of released sections.
-
 ### Fixed
 
+- **A report lost what the browser recorded when any of it had a `"` or a `\` in
+  it** (#12). WordPress strips backslashes from what it stores, which left
+  invalid JSON, so the console, the requests or the page details were missing
+  in wp-admin and in the mail. Backslashes in the message and the contact line
+  were lost too. Reports stored before the update stay as they are.
+- A site name with an ampersand no longer reads `&amp;` in the mail (#12).
+- Saving the settings showed no notice at all (#11).
+- **Anonymous reports from a cached page failed with a 403** (#10). The page
+  carried a nonce, and WordPress refuses an expired one even from somebody who
+  needs none. Only logged-in users get a nonce now. Pages cached before the
+  update still carry one, so clear the page cache.
+- An anonymous address got five reports an hour, not ten. WordPress calls the
+  permission callback again to build the `Allow` header, and the count was kept
+  there. It is kept in the route's callback now, and the hour runs from the
+  first report rather than the latest.
 - **`bin/sync-library.sh` no longer rewrites a released changelog section**
   (#8). It replaced the first pair of its markers in the file, whichever
   section they were in; now it only looks under Unreleased.

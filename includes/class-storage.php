@@ -254,12 +254,13 @@ final class Storage {
 		$type    = (string) $report['type'];
 		$message = (string) $report['message'];
 
+		// `wp_insert_post` expects slashed data, as `save_meta()` explains.
 		$post_id = wp_insert_post(
 			array(
 				'post_type'    => self::POST_TYPE,
 				'post_status'  => 'private',
-				'post_title'   => Markdown::title_for( $type, $message ),
-				'post_content' => $message,
+				'post_title'   => wp_slash( Markdown::title_for( $type, $message ) ),
+				'post_content' => wp_slash( $message ),
 				'post_author'  => (int) ( $report['reporter'] ?? 0 ),
 			),
 			true
@@ -268,7 +269,7 @@ final class Storage {
 			return $post_id;
 		}
 
-		update_post_meta( $post_id, self::META_TYPE, $type );
+		self::save_meta( $post_id, self::META_TYPE, $type );
 		// Absent rather than stored empty: a reader can then tell "the form
 		// never asked" from "asked and left blank", and there is no empty
 		// personal-data row sitting in the meta table of every report.
@@ -280,38 +281,53 @@ final class Storage {
 		// answers comparable.
 		$contact = isset( $report['contact'] ) ? (string) $report['contact'] : '';
 		if ( '' !== $contact ) {
-			update_post_meta( $post_id, self::META_CONTACT, $contact );
+			self::save_meta( $post_id, self::META_CONTACT, $contact );
 		}
-		update_post_meta( $post_id, self::META_CONTEXT, wp_json_encode( $report['context'] ) );
-		update_post_meta( $post_id, self::META_CONSOLE, wp_json_encode( $report['console'] ) );
-		update_post_meta( $post_id, self::META_ELEMENTS, wp_json_encode( $report['elements'] ) );
-		update_post_meta( $post_id, self::META_BREADCRUMBS, wp_json_encode( $report['breadcrumbs'] ) );
-		update_post_meta( $post_id, self::META_NETWORK, wp_json_encode( $report['network'] ?? array() ) );
+		self::save_meta( $post_id, self::META_CONTEXT, $report['context'] );
+		self::save_meta( $post_id, self::META_CONSOLE, $report['console'] );
+		self::save_meta( $post_id, self::META_ELEMENTS, $report['elements'] );
+		self::save_meta( $post_id, self::META_BREADCRUMBS, $report['breadcrumbs'] );
+		self::save_meta( $post_id, self::META_NETWORK, $report['network'] ?? array() );
 		// A snapshot that was never measured is absent rather than stored as
 		// an empty object: a reader can then tell "nothing was measured" from
 		// "measured and empty", which is the distinction the validators make.
 		if ( ! empty( $report['perf'] ) ) {
-			update_post_meta( $post_id, self::META_PERF, wp_json_encode( $report['perf'] ) );
+			self::save_meta( $post_id, self::META_PERF, $report['perf'] );
 		}
 		if ( ! empty( $report['storage'] ) ) {
-			update_post_meta( $post_id, self::META_STORAGE, wp_json_encode( $report['storage'] ) );
+			self::save_meta( $post_id, self::META_STORAGE, $report['storage'] );
 		}
 		// The library's own notes about the report — today only the offline
 		// queue saying a picture would not fit. Absent rather than stored as an
 		// empty array, for the same reason the two snapshots above are.
 		if ( ! empty( $report['notes'] ) ) {
-			update_post_meta( $post_id, self::META_NOTES, wp_json_encode( $report['notes'] ) );
+			self::save_meta( $post_id, self::META_NOTES, $report['notes'] );
 		}
-		update_post_meta( $post_id, self::META_REPORTER, (int) ( $report['reporter'] ?? 0 ) );
-		update_post_meta( $post_id, self::META_STATUS, self::STATUS_OPEN );
+		self::save_meta( $post_id, self::META_REPORTER, (int) ( $report['reporter'] ?? 0 ) );
+		self::save_meta( $post_id, self::META_STATUS, self::STATUS_OPEN );
 		if ( ! empty( $report['extra'] ) ) {
-			update_post_meta( $post_id, self::META_EXTRA, wp_json_encode( $report['extra'] ) );
+			self::save_meta( $post_id, self::META_EXTRA, $report['extra'] );
 		}
 		if ( ! empty( $report['screenshot'] ) ) {
-			update_post_meta( $post_id, self::META_SCREENSHOT, (string) $report['screenshot'] );
+			self::save_meta( $post_id, self::META_SCREENSHOT, (string) $report['screenshot'] );
 		}
 
 		return (int) $post_id;
+	}
+
+	/**
+	 * Stores one field, an array as JSON. WordPress strips a level of
+	 * backslashes from what it is given, which turns every `\"` in the JSON
+	 * into a bare quote and the whole field into nothing, so they are doubled
+	 * first.
+	 *
+	 * @param string|int|array<mixed> $value The value.
+	 */
+	private static function save_meta( int $post_id, string $key, $value ): void {
+		if ( is_array( $value ) ) {
+			$value = (string) wp_json_encode( $value );
+		}
+		update_post_meta( $post_id, $key, wp_slash( (string) $value ) );
 	}
 
 	/**

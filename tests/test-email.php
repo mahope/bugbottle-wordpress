@@ -36,6 +36,8 @@ $GLOBALS['bb_message'] = 'The save button does nothing';
 $GLOBALS['bb_site'] = 'Example Site';
 /** Callbacks by hook name, so `phpmailer_init` can be fired from `wp_mail`. */
 $GLOBALS['bb_hooks'] = array();
+/** The configured recipient. */
+$GLOBALS['bb_recipient'] = 'dev@example.test';
 /** The cron events scheduled, and what scheduling one answers. */
 $GLOBALS['bb_events']      = array();
 $GLOBALS['bb_can_schedule'] = true;
@@ -58,7 +60,7 @@ class WP_Post {
  * @return mixed
  */
 function get_option( string $option, $default_value = false ) {
-	return array( 'email_recipient' => 'dev@example.test' );
+	return array( 'email_recipient' => $GLOBALS['bb_recipient'] );
 }
 function is_email( string $value ): bool {
 	return false !== filter_var( $value, FILTER_VALIDATE_EMAIL );
@@ -332,6 +334,12 @@ $GLOBALS['bb_meta'][ Storage::META_NETWORK ]     = json_encode( array_fill( 0, 1
 Email::send_report( 42 );
 check( 'the largest report is under 100,000 bytes', true, strlen( sent_html() ) <= 100000 );
 check( 'and says how much of a list it shows', 1, preg_match( '~Console \(last \d+ of \d+\)~', sent_html() ) );
+
+// With nobody to mail there is nothing to start cron for.
+$GLOBALS['bb_recipient'] = '';
+Email::queue_report( 42 );
+check( 'without a recipient nothing is queued', array(), $GLOBALS['bb_events'] );
+$GLOBALS['bb_recipient'] = 'dev@example.test';
 
 // When it is sent. Without a way to close the connection it is a cron event.
 $GLOBALS['bb_mail'] = null;

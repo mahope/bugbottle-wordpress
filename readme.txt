@@ -191,6 +191,7 @@ No. Composer is used only to run PHPStan while developing; the shipped plugin is
 * **A "Send test mail" button** on the settings screen.
 * **A mail that fails shows a notice** with the reason, on the dashboard and on the plugin's screens. It used to fail without a word.
 * The notification is sent after the reporter has been answered, so a slow mail server no longer slows them down. On servers without PHP-FPM or LiteSpeed, WP-Cron sends it.
+* **Fixed: a report lost what the browser recorded when any of it had a quotation mark or a backslash in it**, such as the console output. Backslashes in the message were lost too. Reports stored before the update stay as they are.
 * Fixed: a site name with an ampersand read `&amp;` in the mail.
 * **Reports can be deleted**, one at a time or several with a bulk action. The screenshot file goes with the report. Until now the readme said that contact details disappear with the report, but wp-admin had no way to delete one.
 * **Export and Erase Personal Data** under Tools find reports by the reporter's email address.

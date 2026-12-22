@@ -1,7 +1,8 @@
 <?php
 /**
  * Sending the notification through the real `wp_mail`: both parts of the mail,
- * the cron event, a failure and its notice, and the test button.
+ * the cron event, a failure and its notice, the test button, and a report with
+ * quotes and backslashes on its way through storage.
  *
  * No mail leaves the machine. The mailer WordPress uses is replaced with one
  * that keeps the finished message instead of sending it.
@@ -134,6 +135,32 @@ wp_unschedule_event( (int) wp_next_scheduled( Email::EVENT, array( $report ) ), 
 do_action_ref_array( Email::EVENT, array( $report ) );
 bb_check( 'the event sends both parts', 1, preg_match( '~multipart/alternative.*text/plain.*text/html~s', BB_Mailer::$sent ) );
 
+// WordPress strips a level of backslashes from what it stores. Losing the ones
+// in the JSON made it invalid, and every console line went with it.
+$typed    = 'C:\new\"file" and \\\\server';
+$original = array(
+	'type'        => 'bug',
+	'message'     => $typed,
+	'contact'     => 'DOMAIN\tom',
+	'context'     => array( 'url' => 'https://example.test/?q="a"', 'userAgent' => $typed ),
+	'console'     => array( array( 'level' => 'error', 'ts' => '', 'message' => "Unexpected token \"<\" at æ\n" . $typed ) ),
+	'elements'    => array( array( 'selector' => 'a[title="x"]', 'tag' => 'a', 'text' => $typed ) ),
+	'breadcrumbs' => array( array( 'kind' => 'click', 'ts' => '', 'target' => 'a[title="x"]', 'text' => $typed ) ),
+	'network'     => array( array( 'method' => 'GET', 'url' => $typed, 'status' => 500 ) ),
+	'perf'        => array( 'note' => $typed ),
+	'storage'     => array( 'cookies' => array( $typed ) ),
+	'notes'       => array( $typed ),
+	'extra'       => array( 'version' => $typed ),
+);
+$quoted   = (int) Storage::insert( $original );
+$stored   = Storage::to_report( get_post( $quoted ) );
+foreach ( $original as $field => $value ) {
+	bb_check( "quotes and backslashes survive storage: $field", $value, $stored[ $field ] );
+}
+Email::send_report( $quoted );
+bb_check( 'and the console is in the mail', true, str_contains( $GLOBALS['phpmailer']->Body, 'Unexpected token' ) );
+wp_delete_post( $quoted, true );
+
 // A failure is kept with its reason and shown where somebody will see it.
 wp_set_current_user( (int) get_users( array( 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ) )[0] );
 BB_Mailer::$fail = 'SMTP Error: Could not authenticate. <script>alert(1)</script>';
@@ -163,6 +190,11 @@ remove_filter( 'wp_redirect', $throw, 0 );
 update_option( Email::FAILURE_OPTION, array( 'time' => time(), 'reason' => 'x' ) );
 update_option( Settings::OPTION, array_merge( $settings, array( 'email_on_submit' => false ) ) );
 bb_check( 'changed settings clear the notice', null, Email::failure() );
+
+// Nothing is left waiting for a plugin that is not there.
+wp_schedule_single_event( time() + HOUR_IN_SECONDS, Email::EVENT, array( $report ) );
+Bugbottle\deactivate();
+bb_check( 'deactivating drops a waiting mail', false, wp_next_scheduled( Email::EVENT, array( $report ) ) );
 
 wp_delete_post( $report, true );
 if ( false === $previous ) {

@@ -73,6 +73,11 @@ repository directly; keep the two in step.
 
 ### Fixed
 
+- **A report lost what the browser recorded when any of it had a `"` or a `\` in
+  it** (#12). WordPress strips backslashes from what it stores, which left
+  invalid JSON, so the console, the requests or the page details were missing
+  in wp-admin and in the mail. Backslashes in the message and the contact line
+  were lost too. Reports stored before the update stay as they are.
 - A site name with an ampersand no longer reads `&amp;` in the mail (#12).
 - Saving the settings showed no notice at all (#11).
 - **Anonymous reports from a cached page failed with a 403** (#10). The page

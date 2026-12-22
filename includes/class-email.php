@@ -50,6 +50,9 @@ final class Email {
 	 * at once rather than left for the next visitor.
 	 */
 	public static function queue_report( int $post_id ): void {
+		if ( '' === self::recipient() ) {
+			return;
+		}
 		if ( ! self::can_finish_request() && true === wp_schedule_single_event( time(), self::EVENT, array( $post_id ) ) ) {
 			if ( ! defined( 'DISABLE_WP_CRON' ) || ! DISABLE_WP_CRON ) {
 				spawn_cron();
@@ -77,6 +80,12 @@ final class Email {
 		}
 	}
 
+	/** Where reports are mailed, or an empty string when they are not. */
+	private static function recipient(): string {
+		$recipient = Settings::string( 'email_recipient' );
+		return is_email( $recipient ) ? $recipient : '';
+	}
+
 	private static function can_finish_request(): bool {
 		return function_exists( 'fastcgi_finish_request' ) || function_exists( 'litespeed_finish_request' );
 	}
@@ -88,8 +97,8 @@ final class Email {
 	 *              `wp_mail` refused it.
 	 */
 	public static function send_report( int $post_id ): bool {
-		$recipient = Settings::string( 'email_recipient' );
-		if ( '' === $recipient || ! is_email( $recipient ) ) {
+		$recipient = self::recipient();
+		if ( '' === $recipient ) {
 			return false;
 		}
 		$post = get_post( $post_id );

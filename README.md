@@ -213,7 +213,8 @@ connection is closed first and the mail is sent in the same request. Anywhere
 else it is a single WP-Cron event, `bugbottle_send_report`, started at once. If
 WordPress started its cron less than a minute earlier, the event waits for the
 next visit after that minute, and with `DISABLE_WP_CRON` it waits for your own
-cron job.
+cron job. Deactivating the plugin drops a mail that is still waiting; the report
+is stored either way.
 
 When `wp_mail` fails, the dashboard and the plugin's screens show a notice with
 the reason. It goes away when a mail is sent or the settings change.

@@ -101,6 +101,8 @@ function activate(): void {
 }
 
 function deactivate(): void {
+	// Nobody would be listening. The reports themselves are stored.
+	wp_unschedule_hook( Email::EVENT );
 	flush_rewrite_rules();
 }
 

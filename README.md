@@ -339,7 +339,7 @@ yourself when you mean it.
 
 `assets/bugbottle.js` is the official one-script-tag build,
 `dist/bugbottle.js`, copied verbatim from the
-[bugbottle](https://github.com/mahope/bugbottle) package — **bugbottle 1.0.0**
+[bugbottle](https://github.com/mahope/bugbottle) package — **bugbottle 1.1.0**
 at the time of writing. It is not modified here and it is not built here.
 
 Since 0.8.0 the library also publishes `dist/bugbottle.slim.js`, the same panel

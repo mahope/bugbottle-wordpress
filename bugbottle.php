@@ -42,7 +42,7 @@ const VERSION = '1.0.0';
  * same commit that replaces the file, so the enqueued URL busts caches when
  * the bundle changes and not when the plugin does.
  */
-const LIB_VERSION = '1.0.0';
+const LIB_VERSION = '1.1.0';
 
 define( 'BUGBOTTLE_FILE', __FILE__ );
 define( 'BUGBOTTLE_DIR', plugin_dir_path( __FILE__ ) );

@@ -6,6 +6,18 @@ repository directly; keep the two in step.
 
 ## Unreleased
 
+### Changed
+
+<!-- sync-library: replaced on every run; the prose around it is not -->
+- **`assets/bugbottle.js` is bugbottle 1.1.0**, 72,713 bytes (md5
+  `1dbc9b61f3d0f77fc5c9962584386416`), copied verbatim from that release's `dist/bugbottle.js`.
+  `LIB_VERSION` is `1.1.0`, which is what busts the cache on both
+  enqueued files.
+- **`assets/bugbottle-screenshot.js` was rebuilt** against
+  `bugbottle@1.1.0` with `bin/build-screenshot-bundle.sh`, whose
+  `LIB_VERSION` is pinned to match: 14,999 bytes, md5 `4d0c5877cebf008ecce21f71d3e8d3e3`.
+<!-- /sync-library -->
+
 ## 1.0.0 — 2026-09-08
 
 The library reached **1.0.0** today, and this plugin goes with it. From here

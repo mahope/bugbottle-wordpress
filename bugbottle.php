@@ -78,6 +78,12 @@ function bootstrap(): void {
 	add_action( 'admin_menu', array( Admin::class, 'register_menu' ) );
 	add_action( 'admin_init', array( Settings::class, 'register' ) );
 	add_action( 'admin_post_bugbottle_set_status', array( Admin::class, 'handle_status_change' ) );
+	add_action( 'admin_post_bugbottle_delete', array( Admin::class, 'handle_delete' ) );
+	add_action( 'admin_post_bugbottle_send_sample', array( Admin::class, 'handle_send_sample' ) );
+	add_action( 'before_delete_post', array( Storage::class, 'on_delete_post' ) );
+	add_filter( 'plugin_action_links_' . plugin_basename( BUGBOTTLE_FILE ), array( Admin::class, 'action_links' ) );
+	add_filter( 'wp_privacy_personal_data_exporters', array( Privacy::class, 'register_exporter' ) );
+	add_filter( 'wp_privacy_personal_data_erasers', array( Privacy::class, 'register_eraser' ) );
 }
 
 /**

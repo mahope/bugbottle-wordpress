@@ -141,12 +141,18 @@ final class Settings {
 	}
 
 	/**
+	 * A value that cannot be used keeps the setting as it was and gets an error
+	 * of its own on the screen, naming the value. A field that was not posted at
+	 * all gets its default.
+	 *
 	 * @param mixed $input Raw $_POST value for the option.
 	 * @return array<string, mixed>
 	 */
 	public static function sanitize( $input ): array {
-		$input = is_array( $input ) ? $input : array();
-		$out   = self::defaults();
+		$input    = is_array( $input ) ? $input : array();
+		$out      = self::defaults();
+		$previous = self::all();
+		$errors   = array();
 
 		$flags = array(
 			'enabled',
@@ -168,29 +174,128 @@ final class Settings {
 
 		$out['roles'] = self::sanitize_roles( $input['roles'] ?? null );
 
-		$locale = isset( $input['locale'] ) ? (string) $input['locale'] : 'auto';
-		$out['locale'] = in_array( $locale, self::LOCALES, true ) ? $locale : 'auto';
+		$choices = array(
+			'locale'   => self::LOCALES,
+			'contact'  => self::CONTACT_MODES,
+			'position' => self::POSITIONS,
+		);
+		foreach ( $choices as $key => $allowed ) {
+			if ( ! isset( $input[ $key ] ) ) {
+				continue;
+			}
+			$value = self::text( $input, $key );
+			if ( in_array( $value, $allowed, true ) ) {
+				$out[ $key ] = $value;
+			} else {
+				$errors[ $key ] = $value;
+			}
+		}
 
-		$contact = isset( $input['contact'] ) ? (string) $input['contact'] : self::CONTACT_OFF;
-		$out['contact'] = in_array( $contact, self::CONTACT_MODES, true ) ? $contact : self::CONTACT_OFF;
+		// Empty means the default, which is what the placeholder shows.
+		$colour = trim( self::text( $input, 'primary_color' ) );
+		if ( '' !== $colour ) {
+			$valid = sanitize_hex_color( $colour );
+			if ( $valid ) {
+				$out['primary_color'] = $valid;
+			} else {
+				$errors['primary_color'] = $colour;
+			}
+		}
 
-		$position = isset( $input['position'] ) ? (string) $input['position'] : 'bottom-right';
-		$out['position'] = in_array( $position, self::POSITIONS, true ) ? $position : 'bottom-right';
+		$out['brand_name']       = sanitize_text_field( self::text( $input, 'brand_name' ) );
+		$out['trigger_selector'] = sanitize_text_field( self::text( $input, 'trigger_selector' ) );
 
-		$colour = isset( $input['primary_color'] ) ? sanitize_hex_color( (string) $input['primary_color'] ) : null;
-		$out['primary_color'] = $colour ?? self::defaults()['primary_color'];
+		// `esc_url_raw()` puts http:// in front of anything without a scheme, so
+		// a typo would be saved as an address nobody typed.
+		$logo = trim( self::text( $input, 'logo_url' ) );
+		if ( '' !== $logo ) {
+			$valid = 1 === preg_match( '#^(https?:/)?/#i', $logo ) ? esc_url_raw( $logo ) : '';
+			if ( '' !== $valid ) {
+				$out['logo_url'] = $valid;
+			} else {
+				$errors['logo_url'] = $logo;
+			}
+		}
 
-		$out['brand_name']       = sanitize_text_field( (string) ( $input['brand_name'] ?? '' ) );
-		$out['logo_url']         = esc_url_raw( (string) ( $input['logo_url'] ?? '' ) );
-		$out['trigger_selector'] = sanitize_text_field( (string) ( $input['trigger_selector'] ?? '' ) );
-		$out['shortcut']         = self::shortcut( $input['shortcut'] ?? null );
+		$shortcut = self::shortcut( $input['shortcut'] ?? null );
+		if ( null !== $shortcut ) {
+			$out['shortcut'] = $shortcut;
+		} else {
+			$errors['shortcut'] = self::text( $input, 'shortcut' );
+		}
 
-		$out['signing_keys'] = self::signing_keys( $input['signing_keys'] ?? '' );
+		$keys = self::signing_keys( $input['signing_keys'] ?? '' );
+		if ( null !== $keys ) {
+			$out['signing_keys'] = $keys;
+		} else {
+			$errors['signing_keys'] = '';
+		}
 
-		$recipient = trim( (string) ( $input['email_recipient'] ?? '' ) );
-		$out['email_recipient'] = is_email( $recipient ) ? sanitize_email( $recipient ) : '';
+		$recipient = trim( self::text( $input, 'email_recipient' ) );
+		if ( '' !== $recipient ) {
+			if ( is_email( $recipient ) ) {
+				$out['email_recipient'] = sanitize_email( $recipient );
+			} else {
+				$errors['email_recipient'] = $recipient;
+			}
+		}
+
+		foreach ( array_keys( $errors ) as $key ) {
+			$out[ $key ] = $previous[ $key ];
+		}
+		self::report_errors( $errors );
 
 		return $out;
+	}
+
+	/**
+	 * A posted field as a string, or the empty string when it is not text.
+	 *
+	 * @param array<string, mixed> $input The posted settings.
+	 */
+	private static function text( array $input, string $key ): string {
+		$value = $input[ $key ] ?? '';
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * One message per field that was not saved. WordPress leaves its own
+	 * "Settings saved." out when there is an error, so the last message says
+	 * what happened to the rest.
+	 *
+	 * @param array<string, string> $errors The refused values, by setting.
+	 */
+	private static function report_errors( array $errors ): void {
+		// The function is an admin one, and a setting can be saved from anywhere.
+		if ( array() === $errors || ! function_exists( 'add_settings_error' ) ) {
+			return;
+		}
+		$messages = array(
+			/* translators: %s: what was typed */
+			'locale'          => __( 'Language was not changed: "%s" is not one of the choices.', 'bugbottle' ),
+			/* translators: %s: what was typed */
+			'contact'         => __( 'Contact field was not changed: "%s" is not one of the choices.', 'bugbottle' ),
+			/* translators: %s: what was typed */
+			'position'        => __( 'Position was not changed: "%s" is not one of the choices.', 'bugbottle' ),
+			/* translators: %s: what was typed */
+			'primary_color'   => __( 'Primary colour was not changed: "%s" is not a hex colour. Write it like #2563eb.', 'bugbottle' ),
+			/* translators: %s: what was typed */
+			'logo_url'        => __( 'Logo URL was not changed: "%s" is not a web address. Start it with https://.', 'bugbottle' ),
+			/* translators: %s: what was typed */
+			'shortcut'        => __( 'Keyboard shortcut was not changed: "%s" is not a combination. Join the keys with +, like mod+shift+b.', 'bugbottle' ),
+			/* translators: %s: what was typed */
+			'email_recipient' => __( 'Email recipient was not changed: "%s" is not an email address.', 'bugbottle' ),
+			// Without the value: a key does not belong in a message.
+			'signing_keys'    => __( 'Signing keys were not changed: there can be 10 keys at most, of 200 characters at most.', 'bugbottle' ),
+		);
+		foreach ( $errors as $key => $value ) {
+			add_settings_error(
+				self::OPTION,
+				'bugbottle_' . $key,
+				esc_html( sprintf( $messages[ $key ], mb_strimwidth( $value, 0, 100, '…' ) ) )
+			);
+		}
+		add_settings_error( self::OPTION, 'bugbottle_rest_saved', esc_html__( 'The other settings were saved.', 'bugbottle' ), 'success' );
 	}
 
 	/**
@@ -216,12 +321,11 @@ final class Settings {
 	 * A keyboard combination the library will accept: lower-case names joined
 	 * by `+`, such as `mod+shift+b`. The empty string is kept as-is — it is
 	 * how the screen says "no shortcut" — and anything that is neither is a
-	 * typo, so the default is restored rather than a combination nobody can
-	 * press being saved.
+	 * typo, answered with null.
 	 *
 	 * @param mixed $raw Raw $_POST value.
 	 */
-	private static function shortcut( $raw ): string {
+	private static function shortcut( $raw ): ?string {
 		$value = strtolower( trim( (string) ( is_scalar( $raw ) ? $raw : '' ) ) );
 		if ( '' === $value ) {
 			return '';
@@ -229,31 +333,32 @@ final class Settings {
 		$value = (string) preg_replace( '/\s+/', '', $value );
 		foreach ( explode( '+', $value ) as $part ) {
 			if ( 1 !== preg_match( '/^[a-z0-9]{1,12}$/', $part ) ) {
-				return self::DEFAULT_SHORTCUT;
+				return null;
 			}
 		}
-		return mb_substr( $value, 0, 64 );
+		return strlen( $value ) <= 64 ? $value : null;
 	}
 
 	/**
 	 * The signing keys, one per line. A key is an opaque secret, so nothing is
 	 * done to its characters beyond trimming the line and dropping the blank
 	 * ones; only the length is capped, because a textarea is otherwise a place
-	 * to store a novel in the options table.
+	 * to store a novel in the options table. Over the cap the answer is null:
+	 * a key cut short is a key no report is signed with.
 	 *
 	 * @param mixed $raw Raw $_POST value.
 	 */
-	private static function signing_keys( $raw ): string {
+	private static function signing_keys( $raw ): ?string {
 		$value = is_scalar( $raw ) ? (string) $raw : '';
 		$value = str_replace( "\0", '', $value );
 		$lines = array();
 		foreach ( preg_split( '/\R/', $value ) ?: array() as $line ) {
 			$line = trim( $line );
 			if ( '' !== $line && ! in_array( $line, $lines, true ) ) {
-				$lines[] = mb_substr( $line, 0, 200 );
+				$lines[] = $line;
 			}
-			if ( count( $lines ) >= 10 ) {
-				break;
+			if ( count( $lines ) > 10 || mb_strlen( $line ) > 200 ) {
+				return null;
 			}
 		}
 		return implode( "\n", $lines );
@@ -271,6 +376,7 @@ final class Settings {
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Bugbottle settings', 'bugbottle' ); ?></h1>
+			<?php settings_errors(); // WordPress only prints these by itself under its own Settings menu. ?>
 			<form method="post" action="options.php">
 				<?php settings_fields( 'bugbottle' ); ?>
 				<table class="form-table" role="presentation">
@@ -539,7 +645,7 @@ final class Settings {
 		return $labels[ $mode ] ?? $mode;
 	}
 
-	private static function position_label( string $position ): string {
+	public static function position_label( string $position ): string {
 		$labels = array(
 			'bottom-right' => __( 'Bottom right', 'bugbottle' ),
 			'bottom-left'  => __( 'Bottom left', 'bugbottle' ),

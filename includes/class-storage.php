@@ -165,6 +165,75 @@ final class Storage {
 	}
 
 	/**
+	 * Deletes one report: the post, its meta and its picture. The picture goes
+	 * first, and a report whose picture could not be removed is kept, so
+	 * nobody is told that something is gone while it is still on disk.
+	 */
+	public static function delete( int $post_id ): bool {
+		if ( self::POST_TYPE !== get_post_type( $post_id ) || ! self::delete_screenshot( $post_id ) ) {
+			return false;
+		}
+		return (bool) wp_delete_post( $post_id, true );
+	}
+
+	/**
+	 * Removes the picture of a report that is deleted some other way than
+	 * through `delete()`, such as wp-cli or another plugin.
+	 */
+	public static function on_delete_post( int $post_id ): void {
+		if ( self::POST_TYPE === get_post_type( $post_id ) ) {
+			self::delete_screenshot( $post_id );
+		}
+	}
+
+	/** Whether the report has no picture on disk any more. */
+	private static function delete_screenshot( int $post_id ): bool {
+		$path = self::screenshot_path( $post_id );
+		if ( null === $path ) {
+			return true;
+		}
+		wp_delete_file( $path );
+		clearstatcache( true, $path );
+		return ! file_exists( $path );
+	}
+
+	/**
+	 * Deletes the upload directory with every picture in it, including those
+	 * left behind by versions that kept the picture when a report was deleted.
+	 * Only files the plugin wrote are removed, so the directory stays if
+	 * somebody has put anything else in it.
+	 */
+	public static function delete_upload_dir(): void {
+		$uploads = wp_upload_dir( null, false );
+		if ( empty( $uploads['basedir'] ) ) {
+			return;
+		}
+		$dir = trailingslashit( $uploads['basedir'] ) . 'bugbottle';
+		if ( ! is_dir( $dir ) || is_link( $dir ) ) {
+			return;
+		}
+		$names = scandir( $dir );
+		$names = is_array( $names ) ? array_diff( $names, array( '.', '..' ) ) : array();
+		$ours  = preg_grep( '/^([0-9a-f]{32}\.png|\.htaccess|README\.txt|index\.php)$/', $names );
+		$ours  = is_array( $ours ) ? $ours : array();
+		// The deny rule has to outlive anything that stays behind.
+		if ( count( $ours ) < count( $names ) ) {
+			$ours = preg_grep( '/\.png$/', $ours );
+		}
+		foreach ( is_array( $ours ) ? $ours : array() as $name ) {
+			wp_delete_file( $dir . '/' . $name );
+		}
+		if ( count( (array) scandir( $dir ) ) <= 2 ) {
+			rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+	}
+
+	/** Whether the site has any report at all, whatever its status. */
+	public static function has_reports(): bool {
+		return (int) ( wp_count_posts( self::POST_TYPE )->private ?? 0 ) > 0;
+	}
+
+	/**
 	 * Stores a validated report and returns the new post id, or a WP_Error.
 	 *
 	 * @param array<string, mixed> $report Validated report fields.

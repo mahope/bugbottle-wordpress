@@ -23,6 +23,7 @@ mkdir -p "$stage/$slug"
 # grows a directory.
 for path in \
 	bugbottle.php \
+	uninstall.php \
 	readme.txt \
 	LICENSE \
 	includes \

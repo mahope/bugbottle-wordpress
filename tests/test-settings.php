@@ -12,9 +12,9 @@
  * is a test rather than a property somebody has to notice.
  *
  * A handful of WordPress functions are stubbed rather than loaded: the
- * sanitiser touches five of them, all of them string work, and stubbing them
- * keeps this runnable with plain `php` the way the parity test is. Nothing
- * here reads or writes the database.
+ * sanitiser touches a few of them, most of them string work, and stubbing them
+ * keeps this runnable with plain `php` the way the parity test is. The option
+ * is an array here, and nothing reads or writes a database.
  *
  * Usage: php tests/test-settings.php
  *
@@ -69,6 +69,38 @@ function is_email( string $email ): bool {
  */
 function sanitize_email( string $email ): string {
 	return trim( $email );
+}
+
+/** The stored option. A test that needs one sets it. */
+$stored = array();
+
+/** The error codes and messages of the last save. */
+$errors = array();
+
+/**
+ * @param mixed $default_value Not used: something is always stored.
+ * @return mixed
+ */
+function get_option( string $name, $default_value = false ) {
+	global $stored;
+	return $stored;
+}
+
+function add_settings_error( string $setting, string $code, string $message, string $type = 'error' ): void {
+	global $errors;
+	$errors[ $code ] = array( $type, $message );
+}
+
+function __( string $text, string $domain ): string {
+	return $text;
+}
+
+function esc_html( string $text ): string {
+	return htmlspecialchars( $text, ENT_QUOTES );
+}
+
+function esc_html__( string $text, string $domain ): string {
+	return esc_html( $text );
 }
 
 require_once __DIR__ . '/../includes/class-settings.php';
@@ -172,6 +204,55 @@ check(
 	array( 'administrator', 'shop_manager' ),
 	Settings::sanitize( array( 'roles' => array( 'administrator', '', ' shop_manager ', 'administrator', array( 'editor' ), 7 ) ) )['roles']
 );
+
+// A value that cannot be used leaves the setting as it was, and says so. Before,
+// a mistyped colour became the default and a mistyped address became nothing,
+// both without a word.
+$stored = array(
+	'locale'          => 'da',
+	'primary_color'   => '#ff0000',
+	'position'        => 'top-left',
+	'logo_url'        => 'https://example.test/logo.png',
+	'shortcut'        => 'mod+k',
+	'contact'         => 'optional',
+	'signing_keys'    => 'a-key',
+	'email_recipient' => 'old@example.test',
+);
+$bad    = array(
+	'locale'          => 'kl',
+	'contact'         => 'maybe',
+	'position'        => 'middle',
+	'primary_color'   => 'blaa',
+	'logo_url'        => 'logo.png',
+	'shortcut'        => 'mod+!',
+	'signing_keys'    => str_repeat( 'k', 201 ),
+	'email_recipient' => 'not-an-address',
+);
+foreach ( $bad as $key => $value ) {
+	$errors = array();
+	$saved  = Settings::sanitize( array_merge( $stored, array( $key => $value ) ) );
+	check( "a bad $key keeps the one that was there", $stored, array_intersect_key( $saved, $stored ) );
+	check( "and gives $key an error of its own", array( "bugbottle_$key", 'bugbottle_rest_saved' ), array_keys( $errors ) );
+	check( "which names what was typed in $key, unless it is a key", 'signing_keys' !== $key, str_contains( $errors[ "bugbottle_$key" ][1] ?? '', $value ) );
+}
+
+$errors = array();
+Settings::sanitize( $bad );
+check( 'eight bad fields give eight errors and one line about the rest', 9, count( $errors ) );
+
+$errors = array();
+Settings::sanitize( array( 'primary_color' => '<b>red</b>' ) );
+check( 'what was typed is escaped in the message', true, str_contains( $errors['bugbottle_primary_color'][1], '&lt;b&gt;red' ) );
+
+$errors = array();
+$saved  = Settings::sanitize( $stored );
+check( 'good values are saved', $stored, array_intersect_key( $saved, $stored ) );
+check( 'without an error', array(), $errors );
+
+$saved = Settings::sanitize( array_merge( $stored, array( 'primary_color' => '', 'logo_url' => '', 'shortcut' => '', 'signing_keys' => '', 'email_recipient' => '' ) ) );
+check( 'an emptied field is emptied', array( '', '', '', '' ), array( $saved['logo_url'], $saved['shortcut'], $saved['signing_keys'], $saved['email_recipient'] ) );
+check( 'an emptied colour is the default', '#2563eb', $saved['primary_color'] );
+check( 'and none of that is an error', array(), $errors );
 
 echo "\n$total checks, $failures failed\n";
 exit( $failures > 0 ? 1 : 0 );

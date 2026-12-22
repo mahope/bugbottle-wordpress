@@ -324,6 +324,23 @@ final class Rest {
 			'screenshot'  => $screenshot,
 		);
 
+		$post_id = self::store( $report );
+		if ( is_wp_error( $post_id ) ) {
+			return $post_id;
+		}
+
+		return new \WP_REST_Response( array( 'id' => (string) $post_id ), 201 );
+	}
+
+	/**
+	 * Stores a validated report and tells everybody who asked to know: the
+	 * email recipient and the `bugbottle_report_stored` action. The test report
+	 * goes this way too, so it shows whether a real one would arrive.
+	 *
+	 * @param array<string, mixed> $report The validated report.
+	 * @return int|\WP_Error
+	 */
+	public static function store( array $report ) {
 		$post_id = Storage::insert( $report );
 		if ( is_wp_error( $post_id ) ) {
 			return new \WP_Error(
@@ -345,7 +362,7 @@ final class Rest {
 		 */
 		do_action( 'bugbottle_report_stored', $post_id, $report );
 
-		return new \WP_REST_Response( array( 'id' => (string) $post_id ), 201 );
+		return $post_id;
 	}
 
 	/**

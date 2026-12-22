@@ -44,8 +44,8 @@ final class Reports_List_Table extends \WP_List_Table {
 	public function get_columns(): array {
 		return array(
 			'cb'       => '<input type="checkbox">',
-			'type'     => __( 'Type', 'bugbottle' ),
 			'title'    => __( 'Report', 'bugbottle' ),
+			'type'     => __( 'Type', 'bugbottle' ),
 			'page'     => __( 'Page', 'bugbottle' ),
 			'reporter' => __( 'Reporter', 'bugbottle' ),
 			'date'     => __( 'Date', 'bugbottle' ),
@@ -53,7 +53,10 @@ final class Reports_List_Table extends \WP_List_Table {
 		);
 	}
 
-	/** The column that carries the row actions, and the one a phone shows. */
+	/**
+	 * The column that carries the row actions, and the one a phone shows. It has
+	 * to come right after the checkboxes, or the ones before it overlap there.
+	 */
 	protected function get_default_primary_column_name(): string {
 		return 'title';
 	}

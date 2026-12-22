@@ -148,6 +148,10 @@ final class Admin {
 					} else {
 						esc_html_e( 'Only people who are logged in see it.', 'bugbottle' );
 					}
+					if ( array() !== Settings::roles() ) {
+						echo ' ';
+						esc_html_e( 'Logged-in users need one of the roles chosen in the settings.', 'bugbottle' );
+					}
 					?>
 				</p>
 			<?php endif; ?>

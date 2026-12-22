@@ -76,7 +76,7 @@ It bundles the official build of the bugbottle library (https://github.com/mahop
 
 There is no build step and no Composer requirement. The plugin is PHP and three JavaScript files, one of which is only loaded when Screenshots is on.
 
-Updating replaces the plugin directory. Reports and settings live in the database and survive it.
+Updating replaces the plugin directory. Reports and settings live in the database and survive it. Deleting the plugin removes them; see the FAQ.
 
 == Frequently Asked Questions ==
 
@@ -107,7 +107,21 @@ It is off by default for two reasons. Asking somebody for an address is a promis
 
 = What happens when I delete a report? =
 
-The row is deleted. The screenshot file is left on disk on purpose: an accidental delete is recoverable, and a directory nobody can reach over HTTP is a smaller problem than an unrecoverable one. Clear the directory yourself when you mean it.
+The report is deleted with everything stored about it, contact line included, and its screenshot file is deleted from the server. There is no trash and it cannot be undone, so WordPress asks first. Delete one report with the link under its title, or several with the bulk action. If the server is not allowed to delete the file, the report stays and the screen says so.
+
+Version 1.0.0 and earlier had no way to delete a report in wp-admin, and left the file behind when something else deleted one. Such files stay in `wp-content/uploads/bugbottle/` until you remove them or delete the plugin.
+
+= Does it work with the WordPress tools for personal data? =
+
+Yes. **Tools -> Export Personal Data** and **Tools -> Erase Personal Data** include the reports of the person with that email address: those they sent while logged in, and those with the address in the contact line. An address that is only mentioned in the message does not count. Erasing deletes the reports whole, with their screenshots. The export says when a report has a screenshot but does not contain the picture.
+
+= What happens when I delete the plugin? =
+
+Deleting it from the Plugins screen removes everything it stored: the settings, all reports, and the folder `wp-content/uploads/bugbottle/` with the screenshots. On a multisite network that covers every site. If you have put files of your own in that folder, they are left there. Deactivating or updating the plugin removes nothing.
+
+= How do I see what a report looks like before anybody has sent one? =
+
+Press **Send a test report** under **Bug reports**. The button is there as long as there are no reports. It creates a sample report and, if reports are emailed as they arrive, emails it.
 
 = Can visitors who are not logged in send reports? =
 
@@ -169,6 +183,14 @@ No. Composer is used only to run PHPStan while developing; the shipped plugin is
 == Changelog ==
 
 = Unreleased =
+* **Reports can be deleted**, one at a time or several with a bulk action. The screenshot file goes with the report. Until now the readme said that contact details disappear with the report, but wp-admin had no way to delete one.
+* **Export and Erase Personal Data** under Tools find reports by the reporter's email address.
+* **Deleting the plugin now removes what it stored**: the settings, all reports and the screenshot folder. Deactivating and updating remove nothing.
+* The settings screen says "Settings saved." A value that cannot be used gets an error message of its own and the setting keeps its old value. Before, a mistyped colour became the default and a mistyped email address was emptied, without a word.
+* A logo URL without `https://` in front is refused, where it used to be saved with `http://` added.
+* The empty reports list says where the panel is, links to the settings and can send a test report.
+* A Settings link on the Plugins screen.
+* The title is the first column in the reports list, so a phone shows it. It used to show only the type.
 * **Fixed: reports from visitors who are not logged in failed with a 403 on cached pages.** The page carried a nonce, and WordPress refuses an expired one even from somebody who needs none. Those pages carry no nonce now. Clear your page cache after updating.
 * **Logged-in users have a rate limit**: ten reports in ten minutes per user, where there was none. The new filters `bugbottle_rate_limit` and `bugbottle_rate_window` change it, for visitors who are not logged in too.
 * A report over a limit is answered with 429 and a `Retry-After` header.

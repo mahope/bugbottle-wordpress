@@ -42,7 +42,8 @@ database, not in the plugin directory.
 
 ## Settings
 
-**Bug reports → Settings**
+**Bug reports → Settings**, or the Settings link on the Plugins screen. A value
+that cannot be used gets an error message and the setting keeps its old value.
 
 | Setting | What it does |
 |---|---|
@@ -352,10 +353,24 @@ it is personal data you asked for. Store it like one: it is kept where the rest
 of the report is kept, it goes when the report goes, and everyone who can read
 a report can read it. See [The contact field](#the-contact-field).
 
-Deleting a report deletes its row. The screenshot file is left on disk on
-purpose: an accidental delete is recoverable, and a directory nobody can reach
-over HTTP is a smaller problem than an unrecoverable one. Clear the directory
-yourself when you mean it.
+## Deleting reports
+
+Deleting a report, with the link under its title or the bulk action, deletes
+the post, its meta and its screenshot file. There is no trash. If the server
+may not delete the file, the report is kept and the screen says so. Version
+1.0.0 and earlier left the file behind; those files stay until you remove them
+or delete the plugin.
+
+**Tools → Export Personal Data** and **Tools → Erase Personal Data** find
+reports by the reporter's email address: those the user sent while logged in,
+and those with the address in the contact line. An address only mentioned in
+the message does not count. Erasing deletes the reports whole. The export says
+that a report has a screenshot but does not contain the picture.
+
+Deleting the plugin from the Plugins screen runs `uninstall.php`, which removes
+the settings, all reports and `wp-content/uploads/bugbottle/`, on every site of
+a multisite network. Files in that folder the plugin did not write are left.
+Deactivating or updating removes nothing.
 
 ## The bundled panel
 
@@ -462,7 +477,7 @@ wp i18n update-po languages/bugbottle.pot languages/bugbottle-da_DK.po
 wp i18n make-mo languages/bugbottle-da_DK.po languages/
 ```
 
-There are seven test files, none of which needs a framework:
+There are eight test files, none of which needs a framework:
 
 ```bash
 php tests/test-report-parity.php      # the validators and the Markdown, against the library
@@ -472,10 +487,12 @@ php tests/test-signature.php          # the signature rules, no WordPress needed
 php tests/test-email.php              # the notification body: no screenshot link, an admin link that works
 wp eval-file tests/test-rest-signature.php   # the REST route, from a scratch install
 wp eval-file tests/test-rest-access.php      # the nonce, the roles, defer and the rate limits, likewise
+wp eval-file tests/test-delete-privacy.php   # deletion, export and erase, the test report, uninstall
 ```
 
-The last two write settings and store reports, so point them at a scratch install
-and never at a live site. All seven exit non-zero on a failure.
+The last three write settings and store reports, and the last one ends by
+deleting every report, so point them at a scratch install and never at a live
+site. All eight exit non-zero on a failure.
 
 One thing none of them can see is what happens in a browser across two page
 loads, which is where the offline queue lives:

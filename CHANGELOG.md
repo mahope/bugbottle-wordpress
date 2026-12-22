@@ -8,6 +8,22 @@ repository directly; keep the two in step.
 
 ### Added
 
+- **Reports can be deleted** (#11), with a row action and a bulk action. The
+  post, its meta and its PNG go together. A report whose file the server will
+  not let go of is kept, and the screen says so. A report deleted some other
+  way, by wp-cli or another plugin, takes its picture with it too.
+- **A personal data exporter and eraser** (#11) for the two screens under
+  Tools. A report belongs to an address when that user sent it or when the
+  address is in the contact line. Erasing deletes the report whole.
+- **`uninstall.php`** (#11) removes the settings, every report and
+  `wp-content/uploads/bugbottle/`, on every site of a network. Files in that
+  folder the plugin did not write are left. Nothing happens on deactivation or
+  update, or while another copy of the plugin is active.
+- The empty reports list says where the panel is and who sees it, links to the
+  settings, and has a "Send a test report" button (#11).
+- A Settings link on the Plugins screen (#11).
+- `tests/test-delete-privacy.php` covers deletion, the personal data tools, the
+  test report and uninstall against a real WordPress.
 - **Logged-in reports are rate-limited**, ten in ten minutes per user (#10).
   Any subscriber could send as many as they liked, each with a picture of up to
   2 MB. The filters `bugbottle_rate_limit` and `bugbottle_rate_window` change
@@ -23,6 +39,14 @@ repository directly; keep the two in step.
 
 ### Changed
 
+- **An invalid setting is refused with a message** (#11), one per field, and
+  keeps its old value. A colour went back to the default and an email address
+  was emptied, both silently. A logo URL has to start with `https://`,
+  `http://` or `/`; WordPress put `http://` in front of anything else. Signing
+  keys past the limits (10 keys, 200 characters each) are refused instead of
+  cut, because a key cut short matches nothing.
+- The title is the first column of the reports list (#11). A phone showed the
+  type and nothing else.
 - **The scripts load with `defer`** (#10). WordPress drops it from a script
   with an inline script after it, so the mount code moved from the page into
   `assets/mount.js`, and only the settings are printed inline, as
@@ -33,6 +57,7 @@ repository directly; keep the two in step.
 
 ### Fixed
 
+- Saving the settings showed no notice at all (#11).
 - **Anonymous reports from a cached page failed with a 403** (#10). The page
   carried a nonce, and WordPress refuses an expired one even from somebody who
   needs none. Only logged-in users get a nonce now. Pages cached before the

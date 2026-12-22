@@ -81,17 +81,16 @@ develop — do not hand-edit files inside an SVN checkout.
 
 1. Bump `Version:` in `bugbottle.php`, `const VERSION` in `bugbottle.php`,
    `Stable tag:` in `readme.txt`, and add a changelog entry to both
-   `readme.txt` (`== Changelog ==`) and `CHANGELOG.md`.
+   `readme.txt` (`== Changelog ==`) and `CHANGELOG.md`. Then run
+   `bin/sync-library.sh --seal`, which takes the sync markers out of the
+   section that is now released.
 2. If the bundled library moved, replace **both** bundles from the same
-   release: copy `dist/bugbottle.js` over `assets/bugbottle.js`, run
-   `bin/build-screenshot-bundle.sh` with `LIB_VERSION` in it bumped to match,
-   and put both md5s in `CHANGELOG.md`. They are enqueued with one version
+   release with `bin/sync-library.sh vX.Y.Z`, before step 1. They are enqueued with one version
    string, so they cannot come from different releases.
-3. `composer install && vendor/bin/phpstan analyse` — clean, and the six test
-   files in `tests/` green.
-4. Re-sync a local WordPress install and re-run Plugin Check
-   (`wp plugin install plugin-check --activate` once, then
-   `wp plugin check bugbottle --format=table` every time) — no errors.
+3. The CI workflow is green on `main`: PHPStan, WPCS, the tests in `tests/` and
+   Plugin Check.
+4. To run Plugin Check by hand, `bash tests/run-wordpress.sh` does it on a
+   scratch install — see "Development" in `README.md`.
 5. Commit, then tag and push:
    ```bash
    git tag vX.Y.Z

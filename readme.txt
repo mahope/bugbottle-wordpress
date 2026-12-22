@@ -145,7 +145,7 @@ Yes. Put a CSS selector for it in "Trigger selector" on the settings screen. Lea
 
 = Does it need Composer or a build step? =
 
-No. Composer is used only to run PHPStan while developing; the shipped plugin is PHP and two JavaScript files.
+No. Composer is used only for the checks run while developing; the shipped plugin is PHP and two JavaScript files.
 
 == Screenshots ==
 

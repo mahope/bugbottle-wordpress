@@ -414,7 +414,10 @@ version this section names.
 
 It refuses to run on a dirty tree, and it is idempotent: the changelog stub
 lives between two markers and is replaced rather than appended, so running it
-twice leaves the same tree. `--no-bundle` skips the rebuild, which is the only
+twice leaves the same tree. Only markers under **Unreleased** count, so a
+section that has been released is never rewritten. When you release,
+`bin/sync-library.sh --seal` takes the marker lines out of the section that just
+got its version, and changes nothing else. `--no-bundle` skips the rebuild, which is the only
 step needing node, npm and the registry — for looking before leaping, never for
 a release.
 
@@ -433,14 +436,15 @@ the plugin; and the prose, in either changelog.
 ## Development
 
 ```bash
-composer install                 # dev only: PHPStan and the WordPress stubs
+composer install                 # dev only: PHPStan, the WordPress stubs and WPCS
 vendor/bin/phpstan analyse       # level 5, clean
+vendor/bin/phpcs                 # the WordPress coding standards, clean; phpcs.xml.dist has the ruleset
 wp i18n make-pot . languages/bugbottle.pot --slug=bugbottle --exclude=vendor,tests,bin,.wordpress-org,assets
 wp i18n update-po languages/bugbottle.pot languages/bugbottle-da_DK.po
 wp i18n make-mo languages/bugbottle-da_DK.po languages/
 ```
 
-There are six test files, none of which needs a framework:
+There are seven test files, none of which needs a framework:
 
 ```bash
 php tests/test-report-parity.php      # the validators and the Markdown, against the library
@@ -448,11 +452,25 @@ php tests/test-settings.php           # the settings sanitiser, and that Languag
 php tests/test-screenshot.php         # the PNG decoder and the Screenshots setting
 php tests/test-signature.php          # the signature rules, no WordPress needed
 php tests/test-email.php              # the notification body: no screenshot link, an admin link that works
+bash tests/test-sync-library.sh       # that bin/sync-library.sh leaves released changelog sections alone
 wp eval-file tests/test-rest-signature.php   # the REST route, from a scratch install
 ```
 
 The last writes settings and stores reports, so point it at a scratch install
-and never at a live site. All six exit non-zero on a failure.
+and never at a live site. All seven exit non-zero on a failure.
+
+`tests/run-wordpress.sh` makes that scratch install, given an empty MySQL or
+MariaDB database, runs the last test on it and then Plugin Check over the
+plugin as `bin/build-zip.sh` packs it:
+
+```bash
+DB_HOST=127.0.0.1:3307 DB_NAME=scratch DB_USER=root DB_PASSWORD=root \
+  bash tests/run-wordpress.sh
+```
+
+`.github/workflows/ci.yml` runs all of the above on every push and pull request:
+PHPStan, WPCS and the tests on PHP 8.1, and the WordPress half on PHP 8.4 with
+the latest WordPress. An error or a warning from Plugin Check fails it.
 
 One thing none of them can see is what happens in a browser across two page
 loads, which is where the offline queue lives:
@@ -480,8 +498,8 @@ bin/build-screenshot-bundle.sh   # writes assets/bugbottle-screenshot.js, prints
 holds one report carrying every section, including the contact line and the
 notes, and the Markdown and the validated JSON that the library's own
 `src/markdown.ts` and `src/report-core.ts` produce from it. They were generated
-from v0.13.0 and both files are byte for byte the same at v0.15.0, which is the
-bundled version, so they still describe it. When either side moves, regenerate
+from v0.13.0, and v1.1.0, which is the bundled version, still produces exactly
+the same from that fixture, so they describe it. When either side moves, regenerate
 the two expectations by running the fixture through the TypeScript with `node
 --experimental-strip-types` and diffing the output.
 

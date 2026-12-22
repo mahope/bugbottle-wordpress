@@ -18,6 +18,37 @@ repository directly; keep the two in step.
   `LIB_VERSION` is pinned to match: 14,999 bytes, md5 `4d0c5877cebf008ecce21f71d3e8d3e3`.
 <!-- /sync-library -->
 
+  Both lines were written by `bin/sync-library.sh v1.1.0`. What a site notices:
+  the panel stays inside a phone's screen with the picture editor open, text
+  typed while a screenshot is being taken is no longer lost, two pictures taken
+  at once cannot leave a field showing bullets, and one unanswered request no
+  longer blocks the offline queue. The Danish confirmation reads differently.
+- No setting is added for the library's new area and element screenshots: the
+  script-tag build does not carry `bugbottle/region`, so the panel here still
+  offers the whole page, and no report carries a `screenshotRegion`.
+- `src/report-core.ts` and `src/markdown.ts` moved, but the fixture in
+  `tests/test-report-parity.php` gives the same Markdown and JSON through
+  1.1.0, so its expectations were not regenerated. The timestamp clipping 1.1.0
+  added was already in `includes/class-validator.php`.
+- The PHP follows the WordPress coding standards, with the ruleset in
+  `phpcs.xml.dist`. Docblocks and formatting; nothing behaves differently.
+
+### Added
+
+- **CI on every push and pull request** (#13): PHPStan, WPCS, the PHP tests,
+  the REST signature test on a real WordPress, and Plugin Check over the built
+  zip. `tests/run-wordpress.sh` runs the WordPress half locally.
+- `bin/sync-library.sh --seal` takes the sync markers out of released sections.
+
+### Fixed
+
+- **`bin/sync-library.sh` no longer rewrites a released changelog section**
+  (#8). It replaced the first pair of its markers in the file, whichever
+  section they were in; now it only looks under Unreleased.
+  `tests/test-sync-library.sh` pins it.
+- `bin/sync-library.sh` runs the bundle script through `bash`, so it no longer
+  stops halfway on Linux, where that script is not executable.
+
 ## 1.0.0 — 2026-09-08
 
 The library reached **1.0.0** today, and this plugin goes with it. From here
